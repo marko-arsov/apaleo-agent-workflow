@@ -730,7 +730,7 @@ class RunnerContractTests(unittest.TestCase):
         ), patch.object(runner, "git", side_effect=fake_git), patch.object(
             runner, "task_base_branch", return_value="jdoe/sl-125"
         ):
-            runner.sync_master("jdoe/sl-126", reporter)
+            runner.sync_with_base("jdoe/sl-126", reporter)
         self.assertIn(("fetch", "--prune", "origin", "jdoe/sl-125"), calls)
         self.assertIn(("merge", "--no-edit", "origin/jdoe/sl-125"), calls)
         self.assertFalse(any("origin/master" in arg for call in calls for arg in call))

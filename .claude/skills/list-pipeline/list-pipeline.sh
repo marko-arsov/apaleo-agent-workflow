@@ -49,7 +49,7 @@ Support rotation
 
 Utilities
 ---------
-  /commit  /push  /checkout-branch  /sync-master  /migration-script  /open-rider
+  /commit  /push  /checkout-branch  /sync-with-base  /migration-script  /open-rider
   /worktree-start  /worktree-list  /worktree-remove
   /e2e-stack-status  /e2e-stack-release  /e2e-test-overview
   /peer-pr-review  /peer-rfc-review  /wizard  /update-agent-skills

@@ -21,3 +21,4 @@ paths:
 - When an aggregate already has a create or delete application service, call that service to persist it. Do not copy Insert/Delete, id generation, or entity mapping into a sibling service.
 - Writes that must fail on an archived property go through `ArchivedPropertyReadOnlyInterceptor`, including delete. If the entity is not visible to it (for example `PropertyIds[]`), extend the interceptor instead of adding an application-layer archived check.
 - A response creator maps one response shape; do not inject a second application service for a different list or get action. An in-memory index, scope, or grouping type is filled by the calling application service from already-loaded values; do not inject services so that type can load itself.
+- When two application services enforce the same business-validation decision, keep the messages and the decision in one helper. Leave each caller's earlier lookups and check order in place.

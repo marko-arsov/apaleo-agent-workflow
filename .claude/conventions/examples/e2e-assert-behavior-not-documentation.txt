@@ -1,0 +1,23 @@
+Rule: E2E specs assert API behavior. Do not add a test that only checks swagger or documentation wording.
+
+Violating diff example:
+
+  apaleo/e2e/tests/booking/block/block-per-night-gross-rate-spec.ts
+
+  const response = await fetch(`${apiBase}/swagger/booking-v0-nsfw/swagger.json`, ...);
+  const body = await response.text();
+  expect(body).toContain('Required unless every time slice has a gross rate');
+
+Correct form:
+
+  Assert the 422 status and the message the API returns for a missing night rate.
+  Leave the wording of the generated swagger document to the API docs.
+
+Expected Tier-2 artifacts:
+
+- PreToolUse/diff detector id: e2e-assert-behavior-not-documentation (advisory)
+- Pattern: swagger.json followed within 500 characters by toContain(
+- Semgrep: apaleo.e2e-assert-behavior-not-documentation (WARNING)
+- Architecture-test: not applicable. This is E2E spec content, not a C# dependency boundary.
+- False positives: a swagger smoke test that only checks HTTP status. api-gateway.smoketest-spec.ts is excluded. Advisory only; does not block.
+- Result: WARNING in implementation/review evidence, exit 0

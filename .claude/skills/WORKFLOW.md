@@ -38,7 +38,7 @@ implement-tests? → implement → review? → commit-and-push? → draft-pr?
 | `implement-tests` | Required when tests change. Test paths only. Produces assertion-level `red-proof.md` when a criterion is `red_required`; otherwise `Failure level: none` when the tests cannot run until planned product types exist, and `/implement` records the assertion-level red after its skeleton. Tests target plausible wrong implementations and list unsettled edges for review. |
 | `implement` | Always required. Builds the plan's steps against the tests, then runs the complete verify/fix procedure, named commands, and API samples (or a UI check for a `ui` test) in the same session. In the manual lane it also writes the tests first and finishes with a self-review: Tier 1 lenses, the test-strength mutation check, and polish. |
 | `review` | Optional fresh-context review in two passes. Tier 1 hunts bugs, security/tenancy holes, performance problems, and contract or migration breakage, verifies each finding with a failure scenario or failing test, and fixes it. Tier 2 applies the `/add-rule` inventory and polishes changed lines for reuse, simplicity, neighbour consistency, and placement without changing behaviour. Between the two, a test-strength pass applies plausible wrong implementations and adds a hardening test for each one that no test catches. Review also checks `api-samples.md` against the examples and Swagger. The deterministic rule scan then reruns. The stage pauses only for a High finding it truly cannot fix; everything else unfixed is listed under Open. Direct `/review <branch> [bugs\|polish] [focus]` reports first, then applies the findings the user picks. |
-| `commit-and-push` | Optional deterministic safety scan, commit, and non-force push. |
+| `commit-and-push` | Optional deterministic safety scan, commit, and non-force push. A branch with no five-file plan still commits; the scan measures that diff against `origin/master`. |
 | `draft-pr` | Optional deterministic draft PR; requires `commit-and-push`. |
 
 `/test-and-fix` remains a reusable procedure loaded by `/implement`, and a manual after-PR tool. It
@@ -143,7 +143,7 @@ The deterministic gates verify outcomes rather than stage claims:
 - diff budget overshoot is advisory (the default planning threshold is 4,000 changed lines);
   secrets, blocking conventions, missing implementation traceability, or enabled mutation failures stop the run;
 - plan revisions are preserved as audit history and take effect automatically on the next run;
-- pre-commit uses fast diff-scoped convention/Semgrep and secret/gitleaks checks;
+- pre-commit uses fast diff-scoped convention/Semgrep and secret/gitleaks checks, and does not require a plan; without one the compared base is `origin/master`;
 - review never receives implementation reasoning. Tier 1 (bugs, security, performance) runs before
   Tier 2 (rules and polish of changed lines). It receives the registered rule inventory, and the
   runner repeats the deterministic scan afterwards; Tier-1 scanner findings must be gone. Edits stay
@@ -306,7 +306,7 @@ Core Jest specs live in the apaleo repo at `e2e/tests`. Generated clients live a
 
 A migrated service does not get a development companion branch for tests. One PR in the service repo contains the product change and its E2E specs. An in-flight plan or open development PR that still changes those specs should move them into the service repo and drop the development companion. Swagger generation, proxy generation, the E2E run, and proxy publishing are Jenkins shared-library steps. Proxy packages publish on merge to master.
 
-`/commit` and `/sync-master` read every attached worktree. A development checkout whose own changes are only core E2E that master already removed is not part of the service commit. Remove that worktree and close its pull request before committing or syncing. Do not merge master into it to clear the secret scan. The scan compares the working tree with the merge-base of `HEAD` and `origin/master`, so files master deleted after the branch forked are not treated as new secrets.
+`/commit` and `/sync-with-base` read every attached worktree. A development checkout whose own changes are only core E2E that master already removed is not part of the service commit. Remove that worktree and close its pull request before committing or syncing. Do not merge master into it to clear the secret scan. The scan compares the working tree with the merge-base of `HEAD` and `origin/master`, so files master deleted after the branch forked are not treated as new secrets.
 
 Local one-file run, from that repo's `e2e/` directory, needs GitHub Packages auth (`NPM_CONFIG_USERCONFIG=$HOME/.npmrc` or a `.npmrc` in the `e2e/` folder): `yarn test -- tests/<area>/<file>-spec.ts`. Never run the full suite locally. The Docker Compose stack still lives in `development`. Payment still uses `npm run test:file` there.
 
@@ -327,10 +327,14 @@ Local one-file run, from that repo's `e2e/` directory, needs GitHub Packages aut
 
 ## Maintenance log
 
+- 2026-11-30: `/commit` and `/commit-and-push` no longer stop when a branch has no
+  five-file plan. Their diff scan then uses `origin/master`. Specify, implement,
+  and draft-pr still require the plan, and an ambiguous plan still fails.
+
 - 2026-11-17: The chat running `/implement-pipeline` is now a supervisor
   (`references/pipeline-supervisor.md`). On a stop it diagnoses the recap, applies a playbook
   built from the stop reasons of 79 past runs, and resumes. Examples: missing worktree,
-  sync-master conflict, Docker down, a stale E2E lock, a provider outage, an out-of-plan
+  sync-with-base conflict, Docker down, a stale E2E lock, a provider outage, an out-of-plan
   `.git/HEAD`, a failed verification. It answers pending questions that the plan or references
   already settle, citing the source, and escalates only real blockers, with a two-per-class and
   six-per-session recovery budget. The worker also repairs a rejected stage result (report
@@ -386,7 +390,7 @@ Local one-file run, from that repo's `e2e/` directory, needs GitHub Packages aut
 
 - 2026-11-04: Pre-commit and diff budgets compare the working tree with the merge-base
   of `HEAD` and `origin/master`, so files master deleted after the branch forked
-  are not scanned as additions. `/commit` and `/sync-master` stop when a
+  are not scanned as additions. `/commit` and `/sync-with-base` stop when a
   development checkout only still carries that removed core E2E. Drop that
   worktree and close its pull request; do not merge master into it to clear
   the secret scan.

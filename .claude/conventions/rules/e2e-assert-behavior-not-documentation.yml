@@ -1,0 +1,10 @@
+id: "e2e-assert-behavior-not-documentation"
+tier: 2
+added: "2026-11-25"
+source: "https://github.com/apaleo/apaleo/pull/13561#discussion_r4691703015"
+statement: "E2E specs assert API behavior. Do not add a test that only checks swagger or documentation wording."
+violations: 0
+last_violation: null
+mechanical_rule: "e2e-assert-behavior-not-documentation"
+worked_example: ".claude/conventions/examples/e2e-assert-behavior-not-documentation.txt"
+scoped_rule: ".claude/rules/development-e2e.md"

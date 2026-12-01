@@ -127,6 +127,37 @@
         "it\\([^)]*should not be able to (?:split|fork|override|cancel)\\b"
       ],
       "message": "Write-endpoint 403s belong in *-authz-spec.ts. *-data-authz-spec.ts covers filtered GET/list data. Advisory only."
+    },
+    {
+      "id": "e2e-assert-behavior-not-documentation",
+      "description": "E2E specs assert API behavior. Do not add a test that only checks swagger or documentation wording.",
+      "severity": "advisory",
+      "file_globs": [
+        "**/e2e/**/*-spec.ts"
+      ],
+      "allowed_paths": [
+        "**/e2e/tests/api-gateway.smoketest-spec.ts"
+      ],
+      "patterns": [
+        "swagger\\.json[\\s\\S]{0,500}toContain\\("
+      ],
+      "message": "E2E specs assert API behavior. Do not assert swagger or documentation wording. A swagger smoke test that only checks status may stay. Advisory only."
+    },
+    {
+      "id": "ef-hashset-use-tohashsetasync",
+      "description": "Materialize an EF query into a HashSet with ToHashSetAsync() rather than ToListAsync() followed by ToHashSet().",
+      "severity": "advisory",
+      "file_globs": [
+        "apaleo/**/*.cs"
+      ],
+      "allowed_paths": [
+        "apaleo/**/*.Designer.cs",
+        "apaleo/**/*.g.cs"
+      ],
+      "patterns": [
+        "ToListAsync\\s*\\(\\s*[^)]*\\)\\s*\\)\\s*\\.ToHashSet\\s*\\("
+      ],
+      "message": "Use ToHashSetAsync() on the EF query instead of ToListAsync() followed by ToHashSet(). A non-query method named ToListAsync is a false positive. Advisory only."
     }
   ]
 }

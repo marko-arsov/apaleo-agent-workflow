@@ -135,9 +135,16 @@ def _hc(value: str) -> str:
     return f"hc-{match.group(1)}" if match else ""
 
 
-def find_plan_dir(root: Path, task: str) -> Path:
+def find_plan_dir(root: Path, task: str, *, missing_ok: bool = False) -> Path | None:
+    """Latest complete five-file plan for a task.
+
+    ``missing_ok`` returns None when no plan exists. An ambiguous match still fails.
+    Pipeline stages keep the default and require the plan.
+    """
     plans = root / "ai-plans"
     if not plans.is_dir():
+        if missing_ok:
+            return None
         raise ManifestError(f"plan root missing: {plans}")
     task_norm = task.strip().lower().replace("_", "-")
     task_hc = _hc(task_norm)
@@ -163,6 +170,8 @@ def find_plan_dir(root: Path, task: str) -> Path:
         if score:
             candidates.append((score, version, directory))
     if not candidates:
+        if missing_ok:
+            return None
         raise ManifestError(f"no complete five-file plan contract found for {task}; run /specify")
     candidates.sort(key=lambda item: (item[0], item[1], str(item[2])), reverse=True)
     best_score, best_version = candidates[0][:2]
@@ -185,8 +194,12 @@ def base_branch(manifest: dict) -> str:
     return manifest.get("base_branch") or DEFAULT_BASE_BRANCH
 
 
-def task_base_branch(root: Path, task: str) -> str:
-    return base_branch(load_manifest(find_plan_dir(root, task) / "pipeline.json"))
+def task_base_branch(root: Path, task: str, *, missing_ok: bool = False) -> str:
+    """Base named by the plan. With ``missing_ok`` and no plan, that base is master."""
+    plan = find_plan_dir(root, task, missing_ok=missing_ok)
+    if plan is None:
+        return DEFAULT_BASE_BRANCH
+    return base_branch(load_manifest(plan / "pipeline.json"))
 
 
 def parse_route(value: str) -> dict:

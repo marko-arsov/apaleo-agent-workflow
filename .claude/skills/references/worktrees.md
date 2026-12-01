@@ -47,7 +47,7 @@ All code edits, builds, tests, commits, and pushes for a feature happen under `$
 1. **Mains stay on `master`.** After any worktree operation, verify:
    `git -C $ROOT/apaleo branch --show-current` and the same for `development`, `identity`, `agent-skills`, and `angular-api-proxy` when those clones exist → all `master`.
 2. **Never `git switch` / `git checkout` a feature branch in a main repo.** That parks the main off master and blocks a second worktree for the same branch.
-3. **Never `git checkout master` inside a feature worktree.** Sync via `/sync-master` (`merge origin/master` while staying on the feature branch).
+3. **Never `git checkout master` inside a feature worktree.** Sync via `/sync-with-base` (`merge origin/master` while staying on the feature branch).
 4. **One branch ↔ one worktree.** Git refuses the same branch in two worktrees.
 5. **`ai-plans/<branch>/` stays at `$ROOT`** — shared across sessions; do not copy into `$WT`.
 6. **Cursor session root:** after creating/selecting a worktree you will edit, call `move_agent_to_root` with `rootPath: $WT` (folder that contains the feature repos for this branch). Keep using absolute `$ROOT/…` for plans and AGENTS.md.
@@ -121,7 +121,7 @@ budget from the fork point with that branch. Preflight merges `origin/<base-bran
 master, and `draft-pr` targets it. After the base branch merges:
 
 1. Remove `base_branch` from `pipeline.json`.
-2. Run `/sync-master`.
+2. Run `/sync-with-base`.
 3. Retarget the PR to `master`.
 
 ## Existing branch (checkout / failsafe)
@@ -139,7 +139,7 @@ Same for `$ROOT/development`, `$ROOT/identity`, `$ROOT/agent-skills`, and `$ROOT
 
 ## Sync with master
 
-Use `/sync-master` only. Never checkout `master` in `$WT`. On conflicts: list files, open them in the editor, **stop** for manual resolve — no auto-resolve of conflicted hunks unless the skill’s resolve protocol applies.
+Use `/sync-with-base` only. Never checkout `master` in `$WT`. On conflicts: list files, open them in the editor, **stop** for manual resolve — no auto-resolve of conflicted hunks unless the skill’s resolve protocol applies.
 
 ## Cleanup
 

@@ -30,7 +30,7 @@ tried.
 | Stop reason | Action | Escalate only when |
 |---|---|---|
 | `no feature worktree found` | `worktree-start <branch>`: the existing branch, or `origin/<base>` when the plan's branch does not exist yet | worktree-start fails |
-| `sync conflict … merge aborted`, `sync-master conflict` | `/sync-master <branch>`; it resolves clear conflicts | the conflict needs a behavioural choice |
+| `sync conflict … merge aborted`, `sync-with-base conflict` | `/sync-with-base <branch>`; it resolves clear conflicts | the conflict needs a behavioural choice |
 | `Docker is required … not running`, an unhealthy stack | `open -a Docker`; wait up to 10 minutes for `docker info` | Docker does not start |
 | E2E lock wait timed out | `/e2e-stack-status`. If the owner's process is gone, release that stale lock (`references/e2e-stack-lock.sh release --branch <owner>`); otherwise wait | a live owner holds it beyond an hour |
 | `workflow policy changed during the … stage` | Resume; the stage restarts on the new policy | never |

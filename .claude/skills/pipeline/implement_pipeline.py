@@ -927,7 +927,7 @@ def preflight(
     return health, provider_circuits
 
 
-def sync_master(branch: str, reporter: Reporter) -> None:
+def sync_with_base(branch: str, reporter: Reporter) -> None:
     repos = worktrees(branch)
     if any(dirty_paths(path) for path in repos.values()):
         reporter.emit("sync_skipped", stage="preflight", message="worktree already has changes")
@@ -2977,8 +2977,8 @@ def run(args: argparse.Namespace) -> int:
         save_state(ROOT, args.task, state, plan_branch_dir(plan_dir))
         run_parked_baseline = parked_main_snapshot(branch)
         run_plan_baseline = plan_contract_snapshot(plan_dir)
-        if not args.no_sync_master and any(stage in stages for stage in ("implement-tests", "implement")):
-            sync_master(branch, reporter)
+        if not args.no_sync_with_base and any(stage in stages for stage in ("implement-tests", "implement")):
+            sync_with_base(branch, reporter)
         for index, stage in enumerate(stages):
             ensure_parked_mains_unchanged(run_parked_baseline, branch)
             ensure_plan_contract_unchanged(plan_dir, run_plan_baseline)
@@ -3138,7 +3138,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--dry-run", action="store_true")
     result.add_argument("--preflight-only", action="store_true")
     result.add_argument("--no-health-probe", action="store_true")
-    result.add_argument("--no-sync-master", action="store_true")
+    result.add_argument("--no-sync-with-base", "--no-sync-master", dest="no_sync_with_base", action="store_true")
     result.add_argument("--max-provider-retries", type=int, default=1)
     result.add_argument(
         "--docker-start-timeout",

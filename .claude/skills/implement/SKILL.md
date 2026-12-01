@@ -152,7 +152,7 @@ python3 "$ROOT/.claude/skills/pipeline/verification.py" <branch> --root "$ROOT" 
 
 A command that was not executed and parsed is not a pass. Localhost E2E, Swagger/proxy
 generation, and branch-image switching use the E2E stack lock, with the prior image restored in
-`finally`-style cleanup. Behind master in the manual lane: suggest `/sync-master`; never merge
+`finally`-style cleanup. Behind master in the manual lane: suggest `/sync-with-base`; never merge
 unattended.
 
 ## Phase 4 — Self-review (manual lane only)

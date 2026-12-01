@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -86,6 +87,10 @@ class VerificationTests(unittest.TestCase):
             write_manifest(None)
             unstacked = diff_stats(root, branch)
             self.assertEqual(unstacked["paths"], ["apaleo/base.txt", "apaleo/feature.txt"])
+
+            shutil.rmtree(plan)
+            unplanned = diff_stats(root, branch)
+            self.assertEqual(unplanned["paths"], ["apaleo/base.txt", "apaleo/feature.txt"])
 
     def test_master_deletions_are_not_scanned_as_additions(self) -> None:
         branch = "jdoe/sl-179-leftover"
