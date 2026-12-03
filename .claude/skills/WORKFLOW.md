@@ -221,7 +221,11 @@ The worker may detach; its watcher is shell-only and adds no model tokens. Run e
 
 After a draft PR, `/pr-oneliner` prints the pull request title and every link, with no greeting.
 Then use `/address-pr-comments`, `/diagnose-ci`, manual `/test-and-fix`, and
-`/test-on-staging`. Nothing posts comments, requests review, approves, or merges as the user without
+`/test-on-staging`. `/diagnose-ci` waits before a product or test change. When the failure is flaky
+and the remedy is another build of the same commit, it starts that Jenkins job in the same turn.
+When the remedy is to merge current `origin/master` and push so CI runs on that result, it syncs
+and pushes in the same turn. A second attempt for the same commit and the same failure waits.
+Nothing posts comments, requests review, approves, or merges as the user without
 explicit authorization.
 
 When a merged migration should be applied on production by hand, `/migration-script`
@@ -326,6 +330,13 @@ Local one-file run, from that repo's `e2e/` directory, needs GitHub Packages aut
 - Plans remain complete and auditable; workflow configuration never edits application repositories.
 
 ## Maintenance log
+
+- 2026-12-02: `/diagnose-ci` now acts in the same turn when the remedy is mechanical. A flaky
+  failure whose files match `origin/master` starts one new build of that branch's Jenkins job
+  (`diagnose-ci/rerun-jenkins.sh`). When current master changes the failing files, it merges
+  `origin/master` and pushes so CI runs on that result. If that sync and push leave HEAD
+  unchanged, it reruns Jenkins once. A product or test fix still waits. The same commit and
+  the same failing test are not rerun automatically a second time. Identity builds stay untriggered.
 
 - 2026-11-30: `/commit` and `/commit-and-push` no longer stop when a branch has no
   five-file plan. Their diff scan then uses `origin/master`. Specify, implement,

@@ -111,8 +111,10 @@ existing rule once per human comment URL; `/prune-context` only proposes deletio
 ## 6. After a draft PR
 
 Use `/address-pr-comments`, `/diagnose-ci`, manual `/test-and-fix`, then `/commit-and-push` as
-needed. `/test-on-staging` remains post-merge. Nothing posts, resolves, approves, requests review,
-or merges as you without explicit approval.
+needed. `/diagnose-ci` reruns a flaky Jenkins build, or syncs and pushes when current master
+changes the failing files, in that same turn. A code fix still waits. `/test-on-staging` remains
+post-merge. Nothing posts, resolves, approves, requests review, or merges as you without explicit
+approval.
 
 ## 7. Support rotation
 

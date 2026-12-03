@@ -40,7 +40,7 @@ Manual after draft PR
   /address-pr-comments                 human review comments
   /address-pr-comments --bugbot        Cursor Bugbot loop; always restore draft
   /address-pr-comments --draft-bugbot-replies
-  /diagnose-ci                         read-only diagnosis, then confirmed fix
+  /diagnose-ci                         flaky rerun or sync-and-push is automatic; a code fix waits
   /test-on-staging [ids|PRs…]          Jenkins + staging + focused smoke → safe for prod / quick fix / revert
 
 Support rotation
