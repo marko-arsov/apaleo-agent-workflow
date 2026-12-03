@@ -14,4 +14,4 @@
   expected evidence; never force-push.
 - Never approve, merge, resolve review threads, post bot-control commands, or comment as the user
   without explicit approval.
-- `/diagnose-ci` and `/test-on-staging` are manual post-PR/post-merge flows.
+- `/diagnose-ci` and `/test-on-staging` are manual post-PR/post-merge flows. Diagnose waits before a product or test edit. A flaky Jenkins rerun, or a sync-and-push when current master changes the failing files, runs in that same turn.

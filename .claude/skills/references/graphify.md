@@ -30,7 +30,7 @@ pip install --user graphifyy   # or project .graphify-venv
 
 Resolve binary: `command -v graphify`, else `$APALEO/.graphify-venv/bin/graphify`.
 
-If `src/graphify-out/graph.json` is missing → branch is behind Graphify CI; `git fetch` / `/sync-master`, or skip Graphify and say so (fall back to LSP/grep).
+If `src/graphify-out/graph.json` is missing → branch is behind Graphify CI; `git fetch` / `/sync-with-base`, or skip Graphify and say so (fall back to LSP/grep).
 
 ## Query first (research)
 
@@ -62,7 +62,7 @@ graphify update .
 
 Do not block the skill if Graphify is unavailable — note `graphify: skipped — <reason>` and continue.
 
-## Conflict tip (`/sync-master`)
+## Conflict tip (`/sync-with-base`)
 
 `src/graphify-out/graph.json` / `test/graphify-out/graph.json` conflicts are usually **generated**. Prefer taking the newer CI/master side or re-running extract/merge rather than hand-merging 50MB JSON. Ask only if both sides look like intentional non-CI edits.
 
@@ -73,7 +73,7 @@ Do not block the skill if Graphify is unavailable — note `graphify: skipped �
 | `specify` | Blast radius, callers/callees, module ownership before the plan is finalized |
 | `implement` / `review` | Navigate to touch points; after edits `graphify update` when cheap |
 | `peer-pr-review` | Map changed symbols to dependents before commenting |
-| `sync-master` | AUTO-resolve graph.json conflicts via regenerate/take CI side |
+| `sync-with-base` | AUTO-resolve graph.json conflicts via regenerate/take CI side |
 | `implement` verify/fix or manual `test-and-fix` | Optional — locate test projects related to a type |
 
 State in skill output: `Graphify: queried | merged | updated | skipped — <reason>`.

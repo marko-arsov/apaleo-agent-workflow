@@ -1,0 +1,19 @@
+rules:
+  - id: apaleo.ef-hashset-use-tohashsetasync
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      Use ToHashSetAsync() on the EF query instead of ToListAsync() followed by ToHashSet().
+      See ef-hashset-use-tohashsetasync.
+    patterns:
+      - pattern-either:
+          - pattern: (await $QUERY.ToListAsync()).ToHashSet()
+          - pattern: (await $QUERY.ToListAsync(...)).ToHashSet()
+          - pattern: (await $QUERY.ToListAsync()).ToHashSet(...)
+          - pattern: (await $QUERY.ToListAsync(...)).ToHashSet(...)
+    paths:
+      include:
+        - apaleo/src/**/*.cs
+      exclude:
+        - apaleo/**/*.Designer.cs
+        - apaleo/**/*.g.cs

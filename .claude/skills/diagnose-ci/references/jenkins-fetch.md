@@ -54,7 +54,10 @@ If `lastCompletedBuild` 404: try `lastBuild` and report whether it is still runn
 - GET `…/lastCompletedBuild/consoleText`
 - GET `…/lastBuild/api/json` and `consoleText` only as fallback above
 
-No other Jenkins paths. No POST.
+No other Jenkins paths. No POST from this procedure.
+
+A flaky rerun is not a fetch. `/diagnose-ci` is the only caller of
+`diagnose-ci/rerun-jenkins.sh`, and only when that skill's automatic-rerun rule matches.
 
 ## Chat hygiene
 

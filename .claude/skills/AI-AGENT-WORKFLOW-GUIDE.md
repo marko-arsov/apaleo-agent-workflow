@@ -2,13 +2,15 @@
 
 ## 1. Specify the contract
 
-Run `/specify HC-3333`. It researches before writing, asks until important choices are settled,
-and produces the immutable five-file plan set. The final confirmation includes:
+Run `/specify HC-3333` on the planning model (Cursor `specify-cursor`, Opus 5.5 high). It
+researches first, then asks one batch of material questions, each with a recommended answer
+(`ok` accepts them all), and lists the assumptions you can veto. It writes the five-file plan set
+and finishes with a one-screen approval summary:
 
-- the outcome, scope, risk, and diff budget;
-- every acceptance criterion mapped to a named test and exact parseable command;
-- selected stages and exact provider/model routes;
-- explicit fallback routes, if any.
+- the outcome, the examples (acceptance criteria with concrete values), and what is out of scope;
+- your decisions, the assumptions, and the number of traps recorded for the implementer;
+- the lane, with stages and routes for the pipeline;
+- risk, size, the worktrees to create, any Linear update, and the plan-lint result.
 
 Inspect `ai-plans/<branch>/implementation.md`; `pipeline.json` is the runner-enforced form. A plan
 revision may update the complete set in place or create a complete `vN/`; the runner archives and
@@ -58,6 +60,11 @@ The runner may detach while a model-free watcher reports events:
 /implement-pipeline HC-3333 --answer 'answer to the genuine paused-stage question'
 ```
 
+On Cursor, the chat running `/specify`, `/implement`, or `/implement-pipeline` is renamed to the
+issue id, two or three words from the issue title, and the live status. The pipeline chat updates
+as the stage changes (`specify`, `implement-tests`, `implement`, `review`, `waiting`, `done`).
+Details: `references/cursor-chat-title.md`.
+
 ## 3. What is mechanically gated
 
 - Test authoring can write only manifest `test_paths` and must prove assertion-level red; compile,
@@ -104,8 +111,10 @@ existing rule once per human comment URL; `/prune-context` only proposes deletio
 ## 6. After a draft PR
 
 Use `/address-pr-comments`, `/diagnose-ci`, manual `/test-and-fix`, then `/commit-and-push` as
-needed. `/test-on-staging` remains post-merge. Nothing posts, resolves, approves, requests review,
-or merges as you without explicit approval.
+needed. `/diagnose-ci` reruns a flaky Jenkins build, or syncs and pushes when current master
+changes the failing files, in that same turn. A code fix still waits. `/test-on-staging` remains
+post-merge. Nothing posts, resolves, approves, requests review, or merges as you without explicit
+approval.
 
 ## 7. Support rotation
 
