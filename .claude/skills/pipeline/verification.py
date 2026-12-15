@@ -83,8 +83,10 @@ def diff_base(root: Path, branch: str, repo: Path) -> str:
 
     The working tree is compared with that commit. Uncommitted edits are included.
     Files the base deleted after this branch forked are not treated as additions.
+    A branch with no five-file plan is measured against origin/master. Commit uses
+    that path; specify, implement, and draft-pr still require the plan.
     """
-    base = task_base_branch(root, branch)
+    base = task_base_branch(root, branch, missing_ok=True)
     result = _run(["git", "merge-base", f"origin/{base}", "HEAD"], repo)
     if result.returncode:
         raise VerificationError(
@@ -369,6 +371,13 @@ def parse_test_output(command: dict, output: str, returncode: int) -> tuple[bool
             return True, "dotnet success summary parsed"
         if re.search(r"\bTest Run Successful\.", output, re.I) and total and int(total.group(1)) > 0:
             return True, "dotnet successful non-empty run parsed"
+        succeeded = re.search(r"succeeded:\s*(\d+)", output, re.I)
+        if (
+            re.search(r"Test run summary:\s*Passed!", output, re.I)
+            and succeeded
+            and int(succeeded.group(1)) > 0
+        ):
+            return True, "dotnet testing platform summary parsed"
         return False, "dotnet success summary not found"
     if parser == "jest":
         if re.search(r"Test Suites:\s*\d+\s+failed", output, re.I):

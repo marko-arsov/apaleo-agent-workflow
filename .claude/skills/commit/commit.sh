@@ -50,6 +50,7 @@ fi
 
 # Fast deterministic safety gate only. Project tests remain owned by
 # implement/review; this checks the diff for conventions and secrets.
+# No five-file plan is required. The scan then uses origin/master.
 python3 "$ROOT/.claude/skills/pipeline/verification.py" \
   "$BRANCH" --root "$ROOT" --precommit >/dev/null
 

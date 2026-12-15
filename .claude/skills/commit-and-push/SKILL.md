@@ -12,7 +12,7 @@ expected and the script still pushes. Push merges a
 clean `origin/<branch>` update automatically. It resolves `sl100`, `sl-100`, `c3331`, `hc3331`, or `HC-3331` to the current matching worktree
 first, then a unique existing branch. Read
 `$ROOT/.claude/skills/references/chat-output.md` and present the script's outcome according to that
-reference. If it exits `10` with `HANDOFF_CONFLICTS=1`, follow `/sync-master`'s conflict
+reference. If it exits `10` with `HANDOFF_CONFLICTS=1`, follow `/sync-with-base`'s conflict
 path, finish the merge commit, then run `push.sh` again. Stop on any other non-zero exit.
 
 ```bash

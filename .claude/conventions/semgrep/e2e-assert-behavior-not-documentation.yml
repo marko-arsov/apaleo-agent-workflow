@@ -1,0 +1,13 @@
+rules:
+  - id: apaleo.e2e-assert-behavior-not-documentation
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      E2E specs assert API behavior. Do not assert swagger documentation wording.
+      See e2e-assert-behavior-not-documentation.
+    pattern-regex: swagger\.json[\s\S]{0,500}toContain\(
+    paths:
+      include:
+        - "**/e2e/**/*-spec.ts"
+      exclude:
+        - "**/e2e/tests/api-gateway.smoketest-spec.ts"

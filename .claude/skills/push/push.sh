@@ -33,7 +33,7 @@ done
 
 if [[ "$needs_remote_sync" == "1" ]]; then
   echo "Syncing origin/$BRANCH into feature worktree before push"
-  "$SCRIPT_DIR/../sync-master/sync-master.sh" --remote-branch "$BRANCH"
+  "$SCRIPT_DIR/../sync-with-base/sync-with-base.sh" --remote-branch "$BRANCH"
 fi
 
 for repo in "${REPOS[@]:-}"; do

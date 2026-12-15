@@ -161,7 +161,7 @@ If Identity is **not** on this branch: leave `IDENTITY_IMAGE` unset (master-late
 - Cross-links: Identity **Related to** = Linear + apaleo PR; apaleo/development bodies mention the Identity PR when authz/catalog depends on it.
 - Save URL under `ai-plans/<branch>/pr.md` `## identity`.
 - Merge order for humans: **Identity catalog** should be on the environment Identity uses before property-user authz E2E can pass on CI that still runs `identity:master-latest`. Local implementation verification uses the worktree image so it need not wait for merge.
-- `/peer-pr-review`, `/address-pr-comments`, and `/diagnose-ci` include the identity PR when it exists (`gh pr checks` from `$WT/identity`). Identity may use GitHub Actions rather than the apaleo Jenkins job — still read-only; never trigger builds.
+- `/peer-pr-review`, `/address-pr-comments`, and `/diagnose-ci` include the identity PR when it exists (`gh pr checks` from `$WT/identity`). Identity may use GitHub Actions rather than the apaleo Jenkins job. Never trigger an Identity build. A flaky `/diagnose-ci` rerun may POST only that feature's apaleo or development Jenkins job, via `diagnose-ci/rerun-jenkins.sh`.
 
 ---
 

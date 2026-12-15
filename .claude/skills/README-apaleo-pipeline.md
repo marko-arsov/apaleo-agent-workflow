@@ -20,8 +20,9 @@ implement-tests? → implement → review? → commit-and-push? → draft-pr?
 `/test-and-fix` is not a regular stage. `implement-tests` is mandatory when tests change.
 `/specify` runs the offline model evaluator, and the user confirms the routes. Review stays optional.
 Any valid route can be used for every AI phase.
-Implementation/publish safety gates fail closed. Pipeline review applies safe in-plan corrections
-without blocking later stages; direct review is check-only. Review outcomes and diff budgets are
+Implementation/publish safety gates fail closed. Pipeline review fixes verified bugs and polishes
+changed lines without blocking later stages, except that an unfixable High finding pauses for you.
+Direct review reports first and applies what you pick. Other review outcomes and diff budgets are
 advisory. The runner never invents fallbacks beyond the confirmed plan.
 
 The runner uses a cache-stable plan prefix, data context contracts, assertion-level red proof,
@@ -30,7 +31,8 @@ detaches safely in chat; `--status` and `--watch` use no model.
 
 Use `/add-rule` for recurring conventions and `/prune-context` for proposal-only maintenance. After
 a draft PR, use `/address-pr-comments`, `/diagnose-ci`, manual `/test-and-fix`, and
-`/test-on-staging`. After a migration PR merges and production should apply it by hand,
+`/test-on-staging`. `/diagnose-ci` reruns a flaky Jenkins build, or syncs and pushes when the
+failing files changed on `origin/master`, without asking. A code fix still waits. After a migration PR merges and production should apply it by hand,
 `/migration-script` writes that SQL from parked master and does not run it. The staging skill takes one or several issues and PRs and runs every safe check available to its current host—including the Apaleo MCP,
 browser, API, and read-only SQL—and leaves only sign-in, high-impact changes, or human judgment as a
 short handoff.

@@ -26,6 +26,7 @@ from pipeline_manifest import (  # noqa: E402
     review_suggestion,
     selected_stages,
     stage_routes,
+    task_base_branch,
     test_author_suggestion,
 )
 
@@ -490,6 +491,15 @@ class ManifestTests(unittest.TestCase):
         self.assertTrue(
             any("context_contracts.review.reads" in error for error in validate(manifest))
         )
+
+    def test_missing_plan_is_optional_only_when_asked(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "ai-plans").mkdir()
+            with self.assertRaisesRegex(ManifestError, "run /specify"):
+                find_plan_dir(root, "jdoe/sl-220-example")
+            self.assertIsNone(find_plan_dir(root, "jdoe/sl-220-example", missing_ok=True))
+            self.assertEqual(task_base_branch(root, "jdoe/sl-220-example", missing_ok=True), "master")
 
     def test_latest_versioned_plan_wins_without_changing_branch(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

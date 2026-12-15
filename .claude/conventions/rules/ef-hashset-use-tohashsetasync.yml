@@ -1,0 +1,8 @@
+id: "ef-hashset-use-tohashsetasync"
+tier: 2
+added: "2026-11-26"
+source: "https://github.com/apaleo/apaleo/pull/13501#discussion_r4706495023"
+statement: "Materialize an EF query into a HashSet with ToHashSetAsync() rather than ToListAsync() followed by ToHashSet()."
+violations: 0
+last_violation: null
+mechanical_rule: "ef-hashset-use-tohashsetasync"
