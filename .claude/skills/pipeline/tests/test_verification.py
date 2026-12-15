@@ -166,6 +166,11 @@ class VerificationTests(unittest.TestCase):
         self.assertFalse(parse_test_output(command, "agent says tests passed", 0)[0])
         self.assertFalse(parse_test_output(command, "Failed: 1, Passed: 3", 0)[0])
         self.assertFalse(parse_test_output(command, "Passed! - Failed: 0, Passed: 0, Total: 0", 0)[0])
+        platform = "Test run summary: Passed!\n  total: 51\n  failed: 0\n  succeeded: 51\n"
+        self.assertTrue(parse_test_output(command, platform, 0)[0])
+        self.assertFalse(
+            parse_test_output(command, "Test run summary: Passed!\n  failed: 0\n  succeeded: 0\n", 0)[0]
+        )
 
     def test_compile_failure_is_not_red_proof(self) -> None:
         manifest = {
