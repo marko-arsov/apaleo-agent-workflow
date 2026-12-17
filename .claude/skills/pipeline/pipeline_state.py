@@ -46,7 +46,7 @@ def load(root: Path, task: str) -> dict:
     raw_completed = state.get("completed") or []
     legacy_test_and_fix_completed = "test-and-fix" in raw_completed
     completed = [
-        "draft-pr" if stage == "create-pr" else stage
+        "create-pr" if stage == "draft-pr" else stage
         for stage in raw_completed
         if stage not in {
             "specify",

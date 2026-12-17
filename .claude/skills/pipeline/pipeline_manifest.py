@@ -26,7 +26,7 @@ STAGE_ORDER = [
     "implement",
     "review",
     "commit-and-push",
-    "draft-pr",
+    "create-pr",
 ]
 LEGACY_STAGE_ORDER = [
     "implement-tests",
@@ -34,10 +34,10 @@ LEGACY_STAGE_ORDER = [
     "review",
     "test-and-fix",
     "commit-and-push",
-    "draft-pr",
+    "create-pr",
 ]
 AI_STAGES = frozenset({"implement-tests", "implement", "review"})
-SCRIPT_STAGES = frozenset({"commit-and-push", "draft-pr"})
+SCRIPT_STAGES = frozenset({"commit-and-push", "create-pr"})
 PROVIDERS = frozenset({"codex", "cursor", "claude"})
 REASONING = frozenset({"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"})
 CLAUDE_REASONING = frozenset({"low", "medium", "high", "xhigh", "max"})
@@ -187,7 +187,7 @@ def plan_branch_dir(plan_dir: Path) -> Path:
 
 
 def base_branch(manifest: dict) -> str:
-    """Branch the feature is measured against and its draft PR targets.
+    """Branch the feature is measured against and its pull request targets.
 
     Absent means master. A stacked plan names the unmerged branch it was cut from.
     """
@@ -304,6 +304,8 @@ def parse_stages(value: str | list[str]) -> list[str]:
             continue
         if stage == "test-and-fix":
             stage = "implement"
+        if stage == "draft-pr":
+            stage = "create-pr"
         if stage not in STAGE_ORDER:
             raise ManifestError(f"unknown stage '{stage}'; expected a subset of {', '.join(STAGE_ORDER)}")
         seen.add(stage)
@@ -353,6 +355,9 @@ def _legacy_upgrade(manifest: dict) -> dict:
 
 def normalize_manifest(manifest: dict) -> dict:
     runtime = _legacy_upgrade(manifest)
+    for item in runtime.get("stages") or []:
+        if isinstance(item, dict) and item.get("name") == "draft-pr":
+            item["name"] = "create-pr"
     if runtime.get("version") == VERSION:
         runtime.setdefault("context_contracts", deepcopy(DEFAULT_CONTEXT_CONTRACTS))
         runtime.setdefault("test_commands", [])
@@ -436,8 +441,8 @@ def validate(manifest: dict) -> list[str]:
         errors.append("implement-tests is required because tests_required=true")
     if "implement-tests" in selected and not manifest.get("tests_required"):
         errors.append("implement-tests may be selected only when tests_required=true")
-    if "draft-pr" in selected and "commit-and-push" not in selected:
-        errors.append("draft-pr requires commit-and-push")
+    if "create-pr" in selected and "commit-and-push" not in selected:
+        errors.append("create-pr requires commit-and-push")
     if "base_branch" in manifest:
         stacked_on = manifest["base_branch"]
         if (
@@ -663,8 +668,8 @@ def make_manifest(
     chosen.add("implement")
     if tests_required:
         chosen.add("implement-tests")
-    if "draft-pr" in chosen and "commit-and-push" not in chosen:
-        raise ManifestError("draft-pr requires commit-and-push")
+    if "create-pr" in chosen and "commit-and-push" not in chosen:
+        raise ManifestError("create-pr requires commit-and-push")
     routes = deepcopy(DEFAULT_ROUTES)
     assigned_stages: set[str] = set()
     for assignment in route_assignments:
@@ -784,8 +789,8 @@ def runtime_manifest(
         selected.add("implement")
         if runtime.get("tests_required"):
             selected.add("implement-tests")
-        if "draft-pr" in selected and "commit-and-push" not in selected:
-            raise ManifestError("draft-pr requires commit-and-push")
+        if "create-pr" in selected and "commit-and-push" not in selected:
+            raise ManifestError("create-pr requires commit-and-push")
         for item in runtime["stages"]:
             item["selected"] = item["name"] in selected
     by_name = {item["name"]: item for item in runtime["stages"]}
@@ -842,7 +847,7 @@ def markdown(manifest: dict) -> str:
     ]
     if manifest.get("base_branch"):
         lines.append(
-            f"- Stacked on `{manifest['base_branch']}`: diffs, scope, budget, the preflight sync and the draft PR use it instead of master."
+            f"- Stacked on `{manifest['base_branch']}`: diffs, scope, budget, the preflight sync and the pull request use it instead of master."
         )
     if manifest.get("extra_repos"):
         listed = ", ".join(f"`{name}`" for name in manifest["extra_repos"])

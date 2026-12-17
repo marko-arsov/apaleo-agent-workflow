@@ -20,7 +20,7 @@ The selected stages come from the `/specify`-confirmed `pipeline.json`. `impleme
 required. `implement-tests` is automatically required when the plan says tests must be added or
 updated. `implement` progressively loads the `/test-and-fix` procedure in the same provider session
 and always owns named-command verification, fixing, traceability, diff-budget, convention, and
-secret gates. `review`, `commit-and-push`, and `draft-pr` are optional; `draft-pr` requires
+secret gates. `review`, `commit-and-push`, and `create-pr` are optional; `create-pr` requires
 `commit-and-push`.
 
 Each AI stage and every provider retry/fallback starts in a new provider session with fresh context.
@@ -59,7 +59,7 @@ Runtime overrides never rewrite the confirmed plan:
 
 ```bash
 /implement-pipeline HC-3333 \
-  --stages implement-tests,implement,review,commit-and-push,draft-pr \
+  --stages implement-tests,implement,review,commit-and-push,create-pr \
   --route implement=cursor:grok-4.7-high \
   --route review=cursor:gpt-5.6-sol-high \
   --fallback review=cursor:grok-4.7-high \
@@ -106,3 +106,6 @@ stage; the supervisor never overrides it.
 On Cursor, this chat is the pipeline orchestrator. Rename it to the issue and the live stage, and
 update that title when the watcher reports a new stage. Follow `references/cursor-chat-title.md`.
 The watcher itself stays model-free; one rename per stage change is the only extra step.
+Once the feature checkout exists, apply worktrees.md hard rule 6 in this chat: move to the feature
+git checkout and `SetActiveBranch`. Watcher commands stay on absolute `$ROOT` paths. The diff tab
+then follows the feature branch.

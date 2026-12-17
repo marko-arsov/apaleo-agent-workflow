@@ -11,9 +11,9 @@ Helper: `$ROOT/.claude/skills/address-pr-comments/bugbot.py`.
 
 ## Temporary ready loop
 
-Draft PRs must temporarily become ready for Cursor Bugbot to comment:
+Cursor Bugbot comments on pull requests that are ready for review. `/create-pr` already leaves them ready. A leftover draft is marked ready for the loop and restored afterwards.
 
-1. Resolve open draft PRs for apaleo and companion development/identity worktrees.
+1. Resolve open pull requests for apaleo and companion development/identity worktrees.
 2. Run `gh pr ready` for those PRs.
 3. Wait and poll in shell without model use.
 4. Judge each Bugbot thread against the plan, diff, and deferred-scope ledger.
@@ -22,8 +22,7 @@ Draft PRs must temporarily become ready for Cursor Bugbot to comment:
 7. Always restore every PR that this mode changed from draft to ready with `gh pr ready --undo`,
    including on failure or interruption. Preserve PRs that were already ready before the run.
 
-The ready/draft toggle is the only normal exception to keeping pipeline-created PRs draft. Never
-approve or merge.
+`gh pr ready` on a pull request that is already ready is a no-op. Never approve or merge.
 
 ## Identifying Bugbot
 

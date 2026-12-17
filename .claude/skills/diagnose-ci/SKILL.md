@@ -1,7 +1,7 @@
 ---
 name: diagnose-ci
 description: >-
-  Manually diagnoses failing CI for an existing Apaleo draft PR. A flaky Jenkins
+  Manually diagnoses failing CI for an existing Apaleo pull request. A flaky Jenkins
   rerun, or a sync with origin/master and push when CI must run on current
   master, happens in the same turn. A product or test fix still waits for
   confirmation. Not an implementation-pipeline stage.

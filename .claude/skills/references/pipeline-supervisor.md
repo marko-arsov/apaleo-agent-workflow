@@ -41,7 +41,7 @@ tried.
 | `implementation verification failed: <commands>` | Read the failing summary. Environmental (stack, ports, Identity scopes per `e2e-missing-identity-scopes.md`, npm auth via `NPM_CONFIG_USERCONFIG=$HOME/.npmrc`): fix it, then resume `--from implement`. A product or test failure: resume `--from implement` once; the fresh session gets the recovery packet | the same assertion fails twice |
 | `dirty path is not a valid recovery input` | Inspect it. This branch's own partial work inside the plan's paths: resume | the changes are unrelated |
 | `parked main <repo> is dirty` | Show `git status` of that checkout | always: those are the user's files |
-| `draft-pr … existing PR … unsafe state` | Show the PR state | always |
+| `create-pr … existing PR … unsafe state` | Show the PR state | always |
 
 ## Pending questions (`WAITING_FOR_INPUT`)
 

@@ -19,4 +19,4 @@ Prefer running the script (do not re-implement):
 $ROOT/.claude/skills/open-rider/open-rider.sh <branch|PR|#N|HC-####>
 ```
 
-Mains stay on `master`. Never open parked `$ROOT/apaleo`. After success, optional `move_agent_to_root` → `$WT`.
+Mains stay on `master`. Never open parked `$ROOT/apaleo`. After success, optional Cursor session root per worktrees.md hard rule 6 (the feature git checkout, then SetActiveBranch). Not `$WT`.

@@ -6,8 +6,7 @@ description: "Apaleo-only workflow: implement-tests. Resolve the Apaleo workspac
 # implement-tests (Apaleo)
 
 Read `~/.claude/skills/references/resolve-pipeline-root.md` and resolve the current workspace.
-This entry point applies only inside the Apaleo workspace. If resolution fails, stop;
-use the project's af-* skills when it uses the separate Agent Flow workflow.
+This entry point applies only inside the Apaleo workspace. If resolution fails, stop.
 
 Read `$ROOT/AGENTS.md`, then fully follow `$ROOT/.claude/skills/implement-tests/SKILL.md`.
 The canonical Apaleo procedure owns all behaviour, arguments, and checks.

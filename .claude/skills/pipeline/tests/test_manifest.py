@@ -21,6 +21,7 @@ from pipeline_manifest import (  # noqa: E402
     find_plan_dir,
     markdown,
     parse_route,
+    parse_stages,
     path_allowed,
     runtime_manifest,
     review_suggestion,
@@ -43,7 +44,7 @@ class ManifestTests(unittest.TestCase):
                 "implement",
                 "review",
                 "commit-and-push",
-                "draft-pr",
+                "create-pr",
             ],
             tests_required=tests,
             e2e_required=tests,
@@ -228,7 +229,15 @@ class ManifestTests(unittest.TestCase):
 
     def test_draft_requires_publish(self) -> None:
         with self.assertRaises(ManifestError):
+            self.make(["implement", "create-pr"], tests=False)
+        with self.assertRaises(ManifestError):
             self.make(["implement", "draft-pr"], tests=False)
+
+    def test_retired_draft_stage_name_loads_as_create_pr(self) -> None:
+        self.assertEqual(
+            parse_stages(["implement", "commit-and-push", "draft-pr"]),
+            ["implement", "commit-and-push", "create-pr"],
+        )
 
     def test_runtime_override_is_ephemeral(self) -> None:
         manifest = self.make()
@@ -597,7 +606,7 @@ class ManifestTests(unittest.TestCase):
             "implement",
             "review",
             "commit-and-push",
-            "draft-pr",
+            "create-pr",
         ])
         self.assertTrue(loaded["implementation_verification"]["legacy_test_and_fix_selected"])
 

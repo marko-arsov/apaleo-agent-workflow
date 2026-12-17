@@ -24,7 +24,7 @@ If omitted inside a feature worktree, the task resolves from the current non-bas
 
 ```bash
 implement-pipeline.sh HC-3333 \
-  --stages implement-tests,implement,review,commit-and-push,draft-pr \
+  --stages implement-tests,implement,review,commit-and-push,create-pr \
   --route implement-tests=cursor:claude-sonnet-5-5-high \
   --fallback implement-tests=claude:sonnet:high \
   --route implement=cursor:grok-4.7-high \
@@ -35,7 +35,7 @@ implement-pipeline.sh HC-3333 \
 ```
 
 - `implement` is always inserted; `implement-tests` is inserted when tests change.
-- `draft-pr` requires `commit-and-push`.
+- `create-pr` requires `commit-and-push`.
 - `test-and-fix` is not a stage; `implement` executes that procedure internally.
 - Any valid provider/model may be used for every AI stage. The evaluator suggests a different lab for test authoring and review; that suggestion stays advisory and an explicit route wins.
 - `/specify` offers review rather than forcing it. It evaluates model and effort offline, then

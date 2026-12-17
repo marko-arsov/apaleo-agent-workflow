@@ -81,7 +81,7 @@ Production also applies them at startup, and that step times out after 30 second
 | **Manual**, before the production deploy | An index on a large table; a table rewrite or row backfill; a lock on a hot request-path table |
 | **Startup**, with the deploy | A new empty table; `ADD COLUMN` that is nullable or has a constant default (Postgres 11+ metadata-only, no rewrite) |
 
-`/specify` records the choice under `## Production apply` in `product.md`. The reason names the tables and what the DDL does. Judge from the migration and the table's role; a measured row count is not required. `/draft-pr` copies that section and the flattened SQL into the PR. The flattened script is the review copy for either recommendation.
+`/specify` records the choice under `## Production apply` in `product.md`. The reason names the tables and what the DDL does. Judge from the migration and the table's role; a measured row count is not required. `/create-pr` copies that section and the flattened SQL into the PR. The flattened script is the review copy for either recommendation.
 
 When the recommendation is manual, generate the file that is executed after the PR has merged:
 
@@ -131,7 +131,7 @@ One-off **data** fixes (`feat: add business migration…`, account-scoped SQL in
 | `specify` | Verdict plus the **minimum** PR sequence from **PR count** (2 for add or drop, 3 for replace or rename); name each PR, the flattened SQL, and a `## Production apply` recommendation with the reason. Any extra PR needs an explicit user request. |
 | `implement` | Implement/commit PR1 migration slice first when splitting; don’t mix API into migration PR |
 | `commit` | PR1 subjects: `[DB-MIGRATION] HC-…` |
-| `draft-pr` | PR1: `[DB-MIGRATION]` title, E2E N/A, paste `## Production apply` and the flattened SQL, link follow-up; PR2: Depends on migration PR |
+| `create-pr` | PR1: `[DB-MIGRATION]` title, E2E N/A, paste `## Production apply` and the flattened SQL, link follow-up; PR2: Depends on migration PR |
 | `migration-script` | After a manual-production migration PR merges; write the gitignored production file from parked master and do not apply it |
 | `peer-pr-review` | Flag mixed migration+feature or drop+entity in one PR |
 | `implement` verify/fix | Schema-only: no E2E; feature PR: plan-selected validation |

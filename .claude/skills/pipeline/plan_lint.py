@@ -218,7 +218,7 @@ def lint(plan_dir: Path, root: Path) -> LintResult:
         if not product_headings.intersection(accepted):
             result.errors.append(f"product.md: missing `## {label.capitalize()}` section")
     if not re.search(r"^###\s+In\b|^\*\*In:\*\*|^In:", product, re.M):
-        result.errors.append("product.md: `## Scope` needs a `### In` list (draft-pr reads it)")
+        result.errors.append("product.md: `## Scope` needs a `### In` list")
     implementation_headings = headings(implementation)
     for title in IMPLEMENTATION_REQUIRED:
         if title not in implementation_headings:

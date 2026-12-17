@@ -30,7 +30,7 @@ read only the specific handoff/report needed to understand the new edits. The `#
 Test Strategy` table is the tiebreaker. Load `e2e-test-engineering-development` before modifying
 `e2e/` in a service repo or anything under `development/`. Read `$ROOT/.claude/skills/references/worktrees.md`.
 
-**Worktree:** ensure `$WT` for the plan branch via `worktree-start` if needed; run all builds/tests under `$APALEO` / `$DEV` / `$IDENTITY`; mains stay on `master`; `move_agent_to_root` → `$WT`.
+**Worktree:** ensure `$WT` for the plan branch via `worktree-start` if needed; run all builds/tests under `$APALEO` / `$DEV` / `$IDENTITY`; mains stay on `master`. On Cursor, session root is worktrees.md hard rule 6: the feature git checkout, then `SetActiveBranch`. Not `$WT`.
 
 State loaded skills/paths + plan path + worktree paths in output.
 
@@ -131,7 +131,7 @@ Append one line to `progress.md`. Never commit or push.
 
 - The implementation verification subphase fails closed. Recover environmental blockers autonomously first;
   after recovery is exhausted, stop with evidence or request the concrete user-only action. They
-  never become a skipped stage followed by a draft PR.
+  never become a skipped stage followed by a pull request.
 - Known flake (OPA authz race right after container recreate): re-run that one spec once before
   calling it red. Never add a skip to greenwash — use `PIPELINE_INPUT_REQUIRED` only if user action
   is genuinely necessary.

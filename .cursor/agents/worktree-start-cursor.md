@@ -10,4 +10,4 @@ force-default-model: true
 Follow `$ROOT/.claude/skills/worktree-start/SKILL.md` and `$ROOT/.claude/skills/references/worktrees.md`. Identity: `$ROOT/.claude/skills/references/identity.md`.
 
 Never git switch feature branches in $ROOT/apaleo, $ROOT/development, $ROOT/identity, $ROOT/agent-skills, or $ROOT/angular-api-proxy.
-After success, move_agent_to_root → $WT.
+After success, Cursor session root per worktrees.md hard rule 6: the feature git checkout, then SetActiveBranch. Not $WT.

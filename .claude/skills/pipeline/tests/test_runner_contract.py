@@ -458,7 +458,7 @@ class RunnerContractTests(unittest.TestCase):
             "implement: cursor:cursor-grok-4.6-high",
             "review: codex:gpt-5.6-terra:high",
             "commit-and-push: script",
-            "draft-pr: script",
+            "create-pr: script",
         ):
             self.assertIn(expected, result.stdout)
         self.assertNotIn("test-and-fix:", result.stdout)
@@ -493,7 +493,7 @@ class RunnerContractTests(unittest.TestCase):
             "implement",
             "review",
             "commit-and-push",
-            "draft-pr",
+            "create-pr",
         ]
         state = {
             "completed": list(order),

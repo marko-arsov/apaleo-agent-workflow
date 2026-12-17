@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Title + PR-body helpers for /draft-pr. Links are filled in the shell, not by the LLM."""
+"""Title + PR-body helpers for /create-pr. Links are filled in the shell, not by the LLM."""
 
 from __future__ import annotations
 
@@ -23,8 +23,6 @@ _PROCESS_LABEL = (
 PROCESS_SUFFIX_RE = re.compile(rf"\s+[—–-]\s+{_PROCESS_LABEL}\s*$", re.I)
 GENERIC_CORE_RE = re.compile(rf"^{_PROCESS_LABEL}$", re.I)
 LINEAR_TITLE_RE = re.compile(r"""Linear\s+[A-Z]+-\d+\s+["“]([^"”]+)["”]""")
-RELATED_RE = re.compile(r"^(\*\*Related to:\*\*)\s*.*$", re.M)
-E2E_RE = re.compile(r"^(\*\*E2E tests:\*\*)\s*.*$", re.M)
 SUMMARY_RE = re.compile(
     r"\*\*Summary\*\*\s*:?\s*\n+(.*?)(?=\n\*\*Details\*\*|\n## Checklist|\Z)",
     re.S | re.I,
@@ -44,78 +42,134 @@ def section(text: str, heading: str) -> str:
     return match.group(1).strip() if match else ""
 
 
-def _bullet_block(text: str) -> str:
-    bullets: list[list[str]] = []
+END_MARKER = "<!-- create-pr:end -->"
+_END_MARKERS = (END_MARKER, "<!-- draft-pr:end -->")
+
+
+def _paragraphs(text: str) -> list[str]:
+    """Join wrapped prose. Skip headings, tables, quotes, and bullets."""
     paragraphs: list[str] = []
+    current: list[str] = []
     for line in (text or "").splitlines():
-        item = re.match(r"^\s*[-*]\s+(.+)$", line)
-        if item:
-            bullets.append([item.group(1).strip()])
-        elif bullets and line.strip():
-            bullets[-1].append(line.strip())
-        elif line.strip():
-            paragraphs.append(line.strip())
-    if bullets:
-        return "\n".join(f"- {' '.join(parts)}" for parts in bullets)
-    if paragraphs:
-        return "- " + " ".join(paragraphs)
-    return ""
+        stripped = line.strip()
+        if not stripped:
+            if current:
+                paragraphs.append(" ".join(current))
+                current = []
+            continue
+        if stripped.startswith(("#", "|", "-", "*", ">", "<!--")):
+            if current:
+                paragraphs.append(" ".join(current))
+                current = []
+            continue
+        current.append(stripped)
+    if current:
+        paragraphs.append(" ".join(current))
+    return paragraphs
 
 
-def _summary_text(product: str) -> str:
-    """Reviewer-facing summary. Plans name this section Outcome or Observable outcome."""
+def _sentences(text: str, count: int = 2) -> str:
+    paragraphs = _paragraphs(text)
+    if not paragraphs:
+        return ""
+    pieces = [piece for piece in re.split(r"(?<=[.!?])\s+(?=[A-Z])", paragraphs[0]) if piece]
+    if len(pieces) <= count + 1 and len(paragraphs[0]) <= 500:
+        return paragraphs[0]
+    return " ".join(pieces[:count]).strip()
+
+
+def why_text(product: str, title: str) -> str:
+    """Two sentences of the plan outcome. Scope lists and acceptance criteria stay out."""
     for heading in (
         "Observable outcome",
         "Outcome",
         "Product Summary",
         "Goal and Expected Outcome",
     ):
-        body = section(product, heading)
-        if body:
-            return body
-    body = re.sub(r"^#\s+.+\n+", "", (product or "").strip(), count=1)
-    return re.split(r"\n##\s+", body, maxsplit=1)[0].strip()
+        prose = _sentences(section(product, heading), 2)
+        if prose:
+            return prose
+    core = re.sub(r"^[A-Z]+-\d+\s+", "", (title or "")).strip().rstrip(".")
+    return f"{core}." if core else "Implements the approved change."
 
 
-def _scope_details(product: str) -> str:
-    """In-scope bullets. Plans use `### In`, `**In:**`, or an `In:` label."""
-    scope = section(product, "Scope")
-    if not scope:
+def _test_files(implementation: str) -> list[str]:
+    names: list[str] = []
+    for line in section(implementation, "Tests").splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if not cells or cells[0].lower() in {"ac", ""} or set(cells[0]) <= {"-", ":", " "}:
+            continue
+        for cell in cells:
+            match = re.search(r"([\w.]+\.cs)\b", cell)
+            if match and match.group(1) not in names:
+                names.append(match.group(1))
+                break
+    return names[:2]
+
+
+def _no_e2e_reason(implementation: str) -> str:
+    match = re.search(r"^No E2E:\s*(.+)$", implementation or "", re.M | re.I)
+    if not match:
         return ""
-    in_scope = re.search(r"^###\s+In\s*$\n(.*?)(?=^###\s+|\Z)", scope, re.M | re.S | re.I)
-    chunk = in_scope.group(1) if in_scope else scope
-    chunk = re.split(
-        r"\n(?:\*\*Out:\*\*|\*\*Out\*\*|Out:|###\s+Out\b)",
-        chunk,
-        maxsplit=1,
-        flags=re.I,
-    )[0]
-    if not in_scope:
-        labeled = re.search(r"(?:^|\n)(?:\*\*)?In:\*?\*?\s*", chunk)
-        if labeled:
-            chunk = chunk[labeled.end() :]
-        elif not re.search(r"^\s*[-*]\s+", chunk, re.M):
-            return ""
-    chunk = re.sub(r"^(?:\*\*)?In:\*?\*?\s*", "", chunk.strip())
-    return _bullet_block(chunk)
-
-
-def _acceptance_details(product: str) -> str:
-    body = section(product, "Acceptance criteria") or section(product, "Acceptance Criteria")
-    if not re.search(r"^\s*[-*]\s+", body or "", re.M):
+    reason = re.split(r"[;.]", match.group(1).strip())[0].strip()
+    if re.search(r"product\.md|implementation\.md|\bplan\b", reason, re.I):
         return ""
-    return _bullet_block(body)
+    return reason
 
 
-def product_sections(product: str, title: str) -> tuple[str, str]:
-    """Derive a reviewer-facing summary and detail bullets from the approved product plan.
+def tested_line(e2e: str, implementation: str) -> str:
+    files = _test_files(implementation)
+    if len(files) == 1:
+        unit = f"Unit tests in `{files[0]}`"
+    elif len(files) == 2:
+        unit = f"Unit tests in `{files[0]}` and `{files[1]}`"
+    else:
+        unit = "Unit tests"
+    e2e = (e2e or "").strip()
+    reason = _no_e2e_reason(implementation)
+    if e2e in {"", "N/A", "N/A — no e2e changes"}:
+        if reason:
+            return f"{unit}. No end-to-end tests: {reason}."
+        return f"{unit}. No end-to-end tests."
+    if e2e == "this PR":
+        return f"{unit}, and the end-to-end tests in this pull request."
+    if e2e.lower().startswith("this pr;"):
+        rest = e2e.split(";", 1)[1].strip()
+        return f"{unit}, and the end-to-end tests in this pull request. Payment: {rest}."
+    if e2e.startswith("http"):
+        return f"{unit}. End-to-end: {e2e}."
+    if e2e.startswith("[link"):
+        return f"{unit}. The end-to-end pull request link is added once that pull request exists."
+    return f"{unit}. End-to-end: {e2e}."
 
-    Product plans are the stable description of the intended change. Git history is not: a
-    stacked branch includes work from its base and commit subjects are often implementation notes.
-    """
-    summary = _summary_text(product).strip() or f"Implements {title}."
-    details = _scope_details(product) or _acceptance_details(product)
-    return summary, details
+
+def risks_text(product: str, implementation: str, sql: str) -> str:
+    apply = section(product, "Production apply") or section(implementation, "Production apply")
+    if not apply:
+        for text in (product, implementation):
+            match = re.search(r"^\*\*Production apply:\*\*\s*(.+)$", text or "", re.M)
+            if match:
+                apply = match.group(1).strip()
+                break
+    prose = _sentences(apply, 2) or _sentences(section(product, "Rollout"), 2)
+    if prose:
+        return prose
+    if (sql or "").strip():
+        return "This includes a database migration. Reverting the pull request does not undo it."
+    return "None"
+
+
+def linear_block(related: str) -> str:
+    related = (related or "").strip()
+    if not related or "link to GH issue" in related:
+        return "Linear: None"
+    parts = re.split(r"\s+[—–-]\s+", related, maxsplit=1)
+    lines = [f"Linear: {parts[0]}"]
+    if len(parts) == 2 and parts[1].strip():
+        lines.append(f"Also: {parts[1].strip().rstrip('.')}.")
+    return "\n".join(lines)
 
 
 def _read(path: str) -> str:
@@ -235,23 +289,6 @@ def derive_title(issue: str, prompt: str, product: str, repo: str, implementatio
     return f"{prefix}{core}".strip()
 
 
-def patch_field(body: str, label: str, value: str) -> str:
-    pattern = RELATED_RE if label == "Related to" else E2E_RE
-    repl = rf"**{label}:** {value}"
-    if pattern.search(body or ""):
-        return pattern.sub(repl, body, count=1)
-    needle = "## Issue ticket number and links"
-    line = f"**{label}:** {value}"
-    if needle in (body or ""):
-        return body.replace(needle, f"{needle}\n{line}", 1)
-    return f"{line}\n\n{body}"
-
-
-def patch_links(body: str, related: str, e2e: str) -> str:
-    body = patch_field(body or "", "Related to", related)
-    return patch_field(body, "E2E tests", e2e)
-
-
 def extract_summary_details(text: str) -> tuple[str, str]:
     summary = ""
     details = ""
@@ -267,53 +304,28 @@ def extract_summary_details(text: str) -> tuple[str, str]:
     return stripped, ""
 
 
-def plan_extras(product: str, implementation: str, sql: str) -> str:
-    """Production-apply note and flattened SQL, when the plan recorded them."""
-    apply = section(product, "Production apply") or section(implementation, "Production apply")
-    if not apply:
-        for text in (product, implementation):
-            match = re.search(r"^\*\*Production apply:\*\*\s*(.+)$", text or "", re.M)
-            if match:
-                apply = match.group(1).strip()
-                break
-    parts: list[str] = []
-    if apply.strip():
-        parts.append(f"**Production apply:**\n\n{apply.strip()}")
-    script = (sql or "").strip()
-    if script:
-        parts.append(f"**Manual migration script**\n\n```sql\n{script}\n```")
-    return "\n\n".join(parts)
-
-
-def assemble_body(summary: str, details: str, related: str, e2e: str, extras: str = "") -> str:
-    summary = (summary or "").strip() or "Implements the approved change."
-    details = (details or "").strip() or "- See the approved product plan for the scoped implementation."
-    if not details.startswith("-") and "\n" not in details:
-        details = f"- {details}"
-    extra = f"\n\n{extras.strip()}\n" if extras.strip() else "\n"
-    return (
-        "## Issue ticket number and links\n"
-        f"**Related to:** {related}\n"
-        "\n"
-        f"**E2E tests:** {e2e}\n"
-        "\n"
-        "## Changes\n"
-        "**Summary**:\n"
-        "\n"
-        f"{summary}\n"
-        "\n"
-        "**Details**:\n"
-        "\n"
-        f"{details}"
-        f"{extra}"
-        "\n"
-        "## Checklist\n"
-        "\n"
-        "- [ ] This PR introduces a breaking change\n"
-        "- [ ] This change requires a documentation update or announcement\n"
-        "- [ ] I have performed a self-review of my code\n"
-        "- [ ] I have covered my changes with tests\n"
-    )
+def assemble_body(why: str, tested: str, risks: str, related: str, trailing: str = "") -> str:
+    why = (why or "").strip() or "Implements the approved change."
+    tested = (tested or "").strip() or "Unit tests."
+    risks = (risks or "").strip() or "None"
+    parts = [
+        "## What and why",
+        linear_block(related),
+        "",
+        why,
+        "",
+        "## How it was tested",
+        "",
+        tested,
+        "",
+        "## Risks and announcements",
+        "",
+        risks,
+    ]
+    if trailing.strip():
+        parts.extend(["", trailing.strip()])
+    parts.extend(["", END_MARKER, ""])
+    return "\n".join(parts)
 
 
 def assemble_product_body(
@@ -324,14 +336,30 @@ def assemble_product_body(
     implementation: str = "",
     sql: str = "",
 ) -> str:
-    summary, details = product_sections(product, title)
+    script = (sql or "").strip()
+    trailing = f"```sql\n{script}\n```" if script else ""
     return assemble_body(
-        summary,
-        details,
+        why_text(product, title),
+        tested_line(e2e, implementation),
+        risks_text(product, implementation, sql),
         related,
-        e2e,
-        plan_extras(product, implementation, sql),
+        trailing,
     )
+
+
+def _preserved_suffix(body: str) -> str:
+    body = body or ""
+    for marker in _END_MARKERS:
+        if marker in body:
+            return body.split(marker, 1)[1].strip()
+    for token in ("## Restored tests", "## Test edits kept"):
+        index = body.find(token)
+        if index != -1:
+            return body[index:].strip()
+    comment = re.search(r"<!--(?!\s*(?:create-pr|draft-pr):end\s*-->)", body)
+    if comment:
+        return body[comment.start() :].strip()
+    return ""
 
 
 def refresh_generated_body(
@@ -343,13 +371,29 @@ def refresh_generated_body(
     implementation: str = "",
     sql: str = "",
 ) -> str:
-    """Refresh only a generated PR's Changes section; retain checkboxes and appended notes."""
-    canonical = assemble_product_body(product, title, related, e2e, implementation, sql)
-    changes = re.search(r"^## Changes\n.*?(?=^## Checklist\n)", canonical, re.M | re.S)
-    existing = re.search(r"^## Changes\n.*?(?=^## Checklist\n)", body or "", re.M | re.S)
-    if changes and existing:
-        body = body[: existing.start()] + changes.group(0) + body[existing.end() :]
-    return patch_links(body, related, e2e)
+    """Rewrite the generated sections. Keep a CodeRabbit summary or a test-judge note."""
+    canonical = assemble_product_body(product, title, related, e2e, implementation, sql).rstrip()
+    suffix = _preserved_suffix(body)
+    if suffix:
+        return f"{canonical}\n\n{suffix}\n"
+    return canonical + "\n"
+
+
+def patch_links(body: str, related: str, e2e: str) -> str:
+    body = re.sub(
+        r"(## What and why\n)(?:Linear:.*\n(?:Also:.*\n)?)?",
+        rf"\1{linear_block(related)}\n",
+        body or "",
+        count=1,
+    )
+    tested = tested_line(e2e, "")
+    return re.sub(
+        r"(## How it was tested\n\n)(.*?)(\n## Risks and announcements)",
+        rf"\1{tested}\3",
+        body,
+        count=1,
+        flags=re.S,
+    )
 
 
 def title_needs_replace(current: str, issue: str, wanted: str) -> bool:
@@ -392,7 +436,7 @@ def _self_test() -> int:
     assert linear_url(prompt).endswith("add-put-eventsid")
     rel = related_value("HC-3331", linear_url(prompt))
     assert rel.startswith("[HC-3331](https://linear.app/")
-    body = assemble_body("Add PUT.", "- Controller action.", rel, "[link to PR with E2E tests]")
+    body = assemble_body("Add PUT.", "Unit tests.", "None", rel)
     patched = patch_links(
         body,
         related_value("HC-3331", linear_url(prompt), "apaleo PR: https://github.com/apaleo/apaleo/pull/1"),
@@ -400,12 +444,10 @@ def _self_test() -> int:
     )
     assert "https://github.com/apaleo/development/pull/2" in patched
     assert "apaleo/apaleo/pull/1" in patched
+    assert "Also:" in patched
     assert title_needs_replace("HC-3331", "HC-3331", "HC-3331 Add PUT /events/{id}")
     assert title_needs_replace("HC-3331 #6242", "HC-3331", "HC-3331 Cover PUT /events/{id} in E2E")
     assert not title_needs_replace("HC-3331 Add PUT /events/{id}", "HC-3331", "HC-3331 Add PUT /events/{id}")
-    bad = "**Related to:** HC-3331\n\n**E2E tests:** Not included in this PR\n"
-    fixed = patch_links(bad, rel, "https://github.com/apaleo/development/pull/2")
-    assert "Not included" not in fixed
     approved_product = """# SL-29 — Calendar event split — Product Plan
 
 ## Observable outcome
@@ -424,25 +466,37 @@ Splitting an event keeps the original series before the chosen date and creates 
 
 - No migration.
 """
-    summary, details = product_sections(approved_product, "SL-29 Add calendar event split endpoint")
-    assert summary.startswith("Splitting an event")
-    assert details.splitlines() == [
-        "- `PUT /calendar/unstable/event-actions/{id}/split`, with a full snapshot body.",
-        "- Unit, OPA, and E2E coverage.",
-    ]
-    plan_body = assemble_product_body(approved_product, "SL-29 Add calendar event split endpoint", rel, "N/A")
-    assert "Splitting an event" in plan_body
-    assert "event-actions/{id}/split" in plan_body
-    assert "See commits on this branch" not in plan_body
-    stale_body = assemble_body("Implements SL-29.", "- SL-30 stacked commit", rel, "N/A")
-    refreshed = refresh_generated_body(
-        stale_body + "\n<!-- automated review -->\n",
+    assert why_text(approved_product, "SL-29 Add calendar event split endpoint").startswith(
+        "Splitting an event"
+    )
+    plan_body = assemble_product_body(
         approved_product,
         "SL-29 Add calendar event split endpoint",
         rel,
-        "N/A",
+        "N/A — no e2e changes",
+    )
+    assert "Splitting an event" in plan_body
+    assert "event-actions/{id}/split" not in plan_body
+    assert "## What and why" in plan_body
+    assert "## How it was tested" in plan_body
+    assert "## Risks and announcements" in plan_body
+    assert "No end-to-end tests." in plan_body
+    assert "None" in plan_body
+    assert "## Issue ticket number and links" not in plan_body
+    assert "## Checklist" not in plan_body
+    stale_body = (
+        "## Issue ticket number and links\n**Related to:** old\n\n## Changes\n"
+        "SL-30 stacked commit\n\n## Checklist\n\n- [x] done\n\n<!-- automated review -->\n"
+    )
+    refreshed = refresh_generated_body(
+        stale_body,
+        approved_product,
+        "SL-29 Add calendar event split endpoint",
+        rel,
+        "N/A — no e2e changes",
     )
     assert "SL-30 stacked commit" not in refreshed
+    assert "Splitting an event" in refreshed
     assert "<!-- automated review -->" in refreshed
     process_prompt = (
         '# SL-125 — Prompt and research\n\n'
@@ -483,9 +537,7 @@ Blocks can store a per-night gross rate.
         derive_title(issue_name(feature_prompt, ""), feature_prompt, "", "apaleo", other_slice)
         == "SL-107 v2 textSearch on GET occurrences via a search vector"
     )
-    outcome_summary, outcome_details = product_sections(process_product, "SL-125 Add columns")
-    assert outcome_summary == "Blocks can store a per-night gross rate."
-    assert outcome_details == "- the entity properties and one additive migration."
+    assert why_text(process_product, "SL-125 Add columns") == "Blocks can store a per-night gross rate."
     labeled_scope = """# SL-147 — Product
 
 ## Observable outcome
@@ -503,8 +555,7 @@ Out:
 
 - Swagger.
 """
-    _, labeled_details = product_sections(labeled_scope, "SL-147 Store frequency")
-    assert labeled_details.splitlines() == ["- Move the enum.", "- Drop the casts."]
+    assert "Move the enum" not in assemble_product_body(labeled_scope, "SL-147 Store frequency", rel, "N/A")
     prose_scope = """# SL-145 PR2 — Product
 
 ## Outcome
@@ -516,9 +567,8 @@ Dates are plain.
 In: calendar domain and occurrence E2E.
 Out: the migration PR.
 """
-    prose_summary, prose_details = product_sections(prose_scope, "SL-145")
-    assert prose_summary == "Dates are plain."
-    assert prose_details == "- calendar domain and occurrence E2E."
+    assert why_text(prose_scope, "SL-145") == "Dates are plain."
+    assert "calendar domain" not in assemble_product_body(prose_scope, "SL-145", rel, "N/A")
     ac_only = """# SL-146 — Move suppression markers to the new event when forking — Product plan
 
 ## Observable outcome
@@ -530,11 +580,8 @@ Markers move with the forked properties.
 - **AC-1** BER has no 5 Oct occurrence after the fork.
 - **AC-2** 7 Oct appears once for BER.
 """
-    _, ac_details = product_sections(ac_only, "SL-146 Move markers")
-    assert ac_details.splitlines() == [
-        "- **AC-1** BER has no 5 Oct occurrence after the fork.",
-        "- **AC-2** 7 Oct appears once for BER.",
-    ]
+    assert why_text(ac_only, "SL-146 Move markers") == "Markers move with the forked properties."
+    assert "AC-1" not in assemble_product_body(ac_only, "SL-146 Move markers", rel, "N/A")
     apply_product = process_product + "\n## Production apply\n\nStartup is safe. The columns are metadata-only.\n"
     sql_body = assemble_product_body(
         apply_product,
@@ -545,14 +592,26 @@ Markers move with the forked properties.
         'ALTER TABLE "Reservation"."Block" ADD COLUMN IF NOT EXISTS "IncludeSurcharges" boolean NOT NULL DEFAULT FALSE;',
     )
     assert "Startup is safe." in sql_body
+    assert "The columns are metadata-only." in sql_body
     assert "ADD COLUMN IF NOT EXISTS" in sql_body
-    assert sql_body.index("**Production apply:**") < sql_body.index("**Manual migration script**")
-    assert sql_body.index("**Manual migration script**") < sql_body.index("## Checklist")
+    assert sql_body.index("## Risks and announcements") < sql_body.index("```sql")
+    assert "## Checklist" not in sql_body
+    tested_plan = """## Tests
+| AC | File |
+| -- | -- |
+| AC-1 | src/FooTests.cs |
+| AC-2 | src/FooTests.cs |
+No E2E: one account data fix; see the plan.
+"""
+    tested = assemble_product_body(process_product, "SL-125", rel, "N/A — no e2e changes", tested_plan)
+    assert "Unit tests in `FooTests.cs`" in tested
+    assert "one account data fix" in tested
+    assert "see the plan" not in tested
     return 0
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="draft-pr title/body helpers")
+    ap = argparse.ArgumentParser(description="create-pr title/body helpers")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     t = sub.add_parser("title")
@@ -643,8 +702,8 @@ def main() -> int:
                 )
             )
         else:
-            summary, details = extract_summary_details(sys.stdin.read())
-            sys.stdout.write(assemble_body(summary, details, args.related, args.e2e))
+            why = extract_summary_details(sys.stdin.read())[0].strip()
+            sys.stdout.write(assemble_body(why, tested_line(args.e2e, ""), "None", args.related))
         return 0
     if args.cmd == "refresh":
         sys.stdout.write(

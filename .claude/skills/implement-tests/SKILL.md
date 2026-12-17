@@ -30,7 +30,7 @@ records Opus for four or more test files or roughly 300+ changed lines. Details:
 
 1. `$ROOT/AGENTS.md`, the branch's `product.md`, `implementation.md`, and `pipeline.json`, and
    `references/worktrees.md`. Resolve the branch and worktrees the way `/implement` does; parked
-   mains stay on `master`.
+   mains stay on `master`. On Cursor, session root is worktrees.md hard rule 6.
 2. `e2e-test-engineering-development` before any edit under `e2e/` or `development/`.
 3. The test neighbours the plan cites under `## Read first`. Copy their structure, builders, and
    helpers. `product.md` `## Examples` hold the expected values. `implementation.md` `## Tests`
@@ -58,7 +58,9 @@ from production code: expected values come from the plan.
 ## Write tests that catch wrong implementations
 
 Before writing each test, ask: *which plausible wrong implementation would still pass this?*
-Then close that gap.
+Then close that gap. Name the bug that test would catch (`clean-code` Tests). A test that only
+locks in shape — constructor wiring, DI registration, a line-by-line mapping, a mock returning
+its setup — does not count.
 
 - Assert observable behaviour with exact values from the plan: status code, response fields,
   persisted state, audit entries. A `not 403`, `toBeDefined`, or `NotNull` check is never the only

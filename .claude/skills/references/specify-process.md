@@ -109,7 +109,7 @@ failed.
 | up to 600 | 250 lines |
 | more | 400 lines |
 
-### `product.md`: the spec the user approves (`/draft-pr` reads its outcome and scope)
+### `product.md`: the spec the user approves (`/create-pr` reads its outcome)
 
 ```markdown
 # <ISSUE> — <imperative title>
@@ -236,7 +236,7 @@ manual → /implement | pipeline → <stages>
    python3 "$ROOT/.claude/skills/pipeline/pipeline_manifest.py" create \
      --plan-dir "$ROOT/ai-plans/<branch>" \
      --tests-required yes --e2e-required yes \
-     --stages implement-tests,implement,review,commit-and-push,draft-pr \
+     --stages implement-tests,implement,review,commit-and-push,create-pr \
      --model-selection "<selection.json>" \
      --allowed-path 'apaleo/src/Area/**' \
      --test-path 'apaleo/test/Area.Tests/**' \
