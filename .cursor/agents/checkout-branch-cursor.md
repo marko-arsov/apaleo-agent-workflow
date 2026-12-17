@@ -11,4 +11,4 @@ Follow `$ROOT/.claude/skills/checkout-branch/SKILL.md` and `$ROOT/.claude/skills
 
 Invoke worktree-start when the worktree is missing. Never git switch in parked mains.
 Dirty tree: stop and ask. Pull with --ff-only only. Never create branches (specify does that).
-After success, move_agent_to_root → $WT.
+After success, Cursor session root per worktrees.md hard rule 6: the feature git checkout, then SetActiveBranch. Not $WT.

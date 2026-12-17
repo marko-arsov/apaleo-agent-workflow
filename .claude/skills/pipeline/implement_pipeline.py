@@ -449,7 +449,7 @@ def workflow_policy_snapshot(stage: str) -> dict[str, str]:
             paths.append(skills / "references" / ref)
     if stage == "implement":
         paths.append(skills / "test-and-fix" / "SKILL.md")
-    if stage in {"commit-and-push", "draft-pr"}:
+    if stage in {"commit-and-push", "create-pr"}:
         paths.extend(path for path in (skills / stage).glob("*.sh"))
     return {
         str(path): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -769,7 +769,7 @@ def preflight(
             in_product = path_allowed(path, allowed) and not path_allowed(path, tests)
             in_tests = path_allowed(path, tests)
             acceptable = in_tests if first == "implement-tests" else (in_product or in_tests)
-            if first == "draft-pr":
+            if first == "create-pr":
                 acceptable = False
             if not acceptable:
                 problems.append(
@@ -795,10 +795,10 @@ def preflight(
         script = ROOT / ".claude/skills/commit-and-push/commit-and-push.sh"
         if not script.is_file():
             problems.append(f"commit script missing: {script}")
-    if "draft-pr" in stages:
-        script = ROOT / ".claude/skills/draft-pr/draft-pr.sh"
+    if "create-pr" in stages:
+        script = ROOT / ".claude/skills/create-pr/create-pr.sh"
         if not script.is_file():
-            problems.append(f"draft PR script missing: {script}")
+            problems.append(f"create-pr script missing: {script}")
         gh = shutil.which("gh")
         if not gh:
             problems.append("gh CLI not found")
@@ -1051,14 +1051,19 @@ def stage_context(
             "manifest paths, rerunning the proving test and the narrowest named check. Check api-samples.md, "
             "when present, against the Examples and Swagger. Then run the test-strength check "
             "(references/test-strength.md): apply 3-5 plausible wrong implementations one at a time, confirm "
-            "a test fails, add a hardening test for every survivor, and restore the code after each. Then Tier 2: apply "
-            "the supplied /add-rule inventory to the changed paths and polish only changed lines for reuse, "
-            "simplicity, neighbour consistency, and placement, keeping behaviour the same. A Tier 1 registry "
+            "a test fails, add a hardening test for every survivor, and restore the code after each. Then spawn "
+            "simplify-reviewer on the diff and the plan requirement (Cursor: simplify-reviewer-cursor, passing "
+            "this stage's model when the host allows it; Claude Code: the installed agent). It proposes and "
+            "does not edit. Resolve its text from the agent-skills HEAD sha as review/SKILL.md describes. "
+            "Apply a removal only with its evidence, inside manifest paths, and without changing behaviour. "
+            "Put split candidates under Open. Then Tier 2: apply the accepted removals and the supplied "
+            "/add-rule inventory to the changed paths, and match the neighbour, keeping behaviour the same. "
+            "A Tier 1 registry "
             "violation must be repaired. Do not make a new product or architecture decision. Do not skip, "
             "delete, or loosen an assertion: the runner restores that edit from the implement-tests commit. "
             "Run the deterministic diff-scoped scan before completion: "
             f"python3 {ROOT / '.claude/skills/pipeline/verification.py'} {branch!r} --root {str(ROOT)!r} --precommit. "
-            "Write a new short review-<n>.md (Fixed, Test strength, Polished, Open, Checks, and both audit declarations). "
+            "Write a new short review-<n>.md (Fixed, Test strength, Simplify, Polished, Open, Checks, and both audit declarations). "
             "Pause with PIPELINE_INPUT_REQUIRED only for a High finding that truly cannot be fixed (an "
             "unsettled product choice, a path outside the manifest, or three failed verified attempts), "
             "after finishing everything else; every other unfixed finding goes under Open and the run continues. "
@@ -1777,13 +1782,13 @@ def verify_stage(
             if local != remote:
                 raise PipelineError(f"{name} HEAD does not match origin/{branch}")
         return "all worktree repositories clean and pushed"
-    if stage == "draft-pr":
+    if stage == "create-pr":
         if not (plan_branch_dir(plan_dir) / "pr.md").is_file():
-            raise PipelineError("draft-pr did not write pr.md")
+            raise PipelineError("create-pr did not write pr.md")
         expected = repositories_with_base_diff(branch)
         if not expected:
             raise PipelineError(
-                f"no repository differs from origin/{task_base_branch(ROOT, branch)}; no draft PR is required"
+                f"no repository differs from origin/{task_base_branch(ROOT, branch)}; no pull request is required"
             )
         for name, repo in expected.items():
             result = subprocess.run(
@@ -1795,11 +1800,11 @@ def verify_stage(
             )
             if result.returncode:
                 detail = (result.stderr or result.stdout).strip()
-                raise PipelineError(f"{name} draft PR could not be verified: {detail}")
+                raise PipelineError(f"{name} pull request could not be verified: {detail}")
             data = json.loads(result.stdout or "{}")
-            if data.get("state") != "OPEN" or not data.get("isDraft"):
-                raise PipelineError(f"{name} PR is not open and draft")
-        return f"{len(expected)} open draft PR(s) verified"
+            if data.get("state") != "OPEN" or data.get("isDraft"):
+                raise PipelineError(f"{name} pull request is not open and ready for review")
+        return f"{len(expected)} open pull request(s) ready for review"
     raise PipelineError(f"no verifier for stage {stage}")
 
 
@@ -2376,8 +2381,8 @@ def run_script_stage(stage: str, branch: str, run_dir: Path, reporter: Reporter)
         if workaround.is_file():
             subprocess.run([str(workaround), "restore", "--root", str(ROOT)], timeout=60)
         script = ROOT / ".claude/skills/commit-and-push/commit-and-push.sh"
-    elif stage == "draft-pr":
-        script = ROOT / ".claude/skills/draft-pr/draft-pr.sh"
+    elif stage == "create-pr":
+        script = ROOT / ".claude/skills/create-pr/create-pr.sh"
     else:
         raise PipelineError(f"unknown script stage: {stage}")
     reporter.emit("stage_started", stage=stage, provider="script", model="n/a", message="script started")

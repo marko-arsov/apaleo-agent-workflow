@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Draft PRs with plan-derived titles, product-plan bodies, Linear + companion-PR links.
+# Open pull requests ready for review, with plan-derived titles and bodies.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../pipeline/root.sh"
@@ -37,7 +37,7 @@ validate_existing_pr() {
   local status
   status="$(cd "$dest" && gh pr view --json state,isDraft --jq '.state + ":" + (.isDraft | tostring)' 2>/dev/null || true)"
   [[ -n "$status" ]] || return 0
-  [[ "$status" == "OPEN:true" ]] || die_ask "$name has an existing PR in unsafe state $status; draft-pr only updates open drafts"
+  [[ "$status" == "OPEN:true" || "$status" == "OPEN:false" ]] || die_ask "$name has an existing PR in unsafe state $status; create-pr only updates an open pull request"
 }
 
 ensure_repo() {
@@ -76,8 +76,26 @@ create_or_note() {
     echo "$name: existing $existing"
     return 0
   fi
-  out="$(cd "$dest" && gh pr create --draft --base "$BASE" --title "$title" --body "$body")"
+  out="$(cd "$dest" && gh pr create --base "$BASE" --title "$title" --body "$body")"
   echo "$name: $out"
+}
+
+mark_ready() {
+  local dest="$1" name="$2" out
+  local draft
+  draft="$(cd "$dest" && gh pr view --json isDraft -q .isDraft 2>/dev/null || true)"
+  if [[ "$draft" == "false" ]]; then
+    echo "$name: ready for review"
+    return 0
+  fi
+  out="$(cd "$dest" && gh pr ready 2>&1)" || {
+    if grep -qi 'already ready' <<<"$out"; then
+      echo "$name: ready for review"
+      return 0
+    fi
+    die_ask "$name could not be marked ready for review: $out"
+  }
+  echo "$name: ready for review"
 }
 
 append_judge() {
@@ -248,14 +266,14 @@ AAP_URL=""
 [[ "$HAVE_ID" -eq 1 ]] && ID_URL="$(pr_url "$ID_DEST")"
 [[ "$HAVE_AS" -eq 1 ]] && AS_URL="$(pr_url "$AS_DEST")"
 [[ "$HAVE_AAP" -eq 1 ]] && AAP_URL="$(pr_url "$AAP_DEST")"
-[[ "$HAVE_APALEO" -eq 0 || -n "$APALEO_URL" ]] || die_ask "apaleo draft PR could not be verified after creation"
-[[ "$HAVE_DEV" -eq 0 || -n "$DEV_URL" ]] || die_ask "development draft PR could not be verified after creation"
-[[ "$HAVE_ID" -eq 0 || -n "$ID_URL" ]] || die_ask "identity draft PR could not be verified after creation"
-[[ "$HAVE_AS" -eq 0 || -n "$AS_URL" ]] || die_ask "agent-skills draft PR could not be verified after creation"
-[[ "$HAVE_AAP" -eq 0 || -n "$AAP_URL" ]] || die_ask "angular-api-proxy draft PR could not be verified after creation"
+[[ "$HAVE_APALEO" -eq 0 || -n "$APALEO_URL" ]] || die_ask "apaleo pull request could not be verified after creation"
+[[ "$HAVE_DEV" -eq 0 || -n "$DEV_URL" ]] || die_ask "development pull request could not be verified after creation"
+[[ "$HAVE_ID" -eq 0 || -n "$ID_URL" ]] || die_ask "identity pull request could not be verified after creation"
+[[ "$HAVE_AS" -eq 0 || -n "$AS_URL" ]] || die_ask "agent-skills pull request could not be verified after creation"
+[[ "$HAVE_AAP" -eq 0 || -n "$AAP_URL" ]] || die_ask "angular-api-proxy pull request could not be verified after creation"
 for extra_name in "${EXTRA_READY[@]:-}"; do
   [[ -n "$extra_name" ]] || continue
-  [[ -n "$(pr_url "$WT/$extra_name")" ]] || die_ask "$extra_name draft PR could not be verified after creation"
+  [[ -n "$(pr_url "$WT/$extra_name")" ]] || die_ask "$extra_name pull request could not be verified after creation"
 done
 
 APALEO_RELATED="$RELATED_BASE"
@@ -321,10 +339,21 @@ for extra_name in "${EXTRA_READY[@]:-}"; do
   edit_pr "$WT/$extra_name" "$extra_title" "$extra_related" "$extra_e2e"
 done
 
+[[ -n "$APALEO_URL" ]] && mark_ready "$APALEO_DEST" apaleo
+[[ -n "$DEV_URL" ]] && mark_ready "$DEV_DEST" development
+[[ -n "$ID_URL" ]] && mark_ready "$ID_DEST" identity
+[[ -n "$AS_URL" ]] && mark_ready "$AS_DEST" agent-skills
+[[ -n "$AAP_URL" ]] && mark_ready "$AAP_DEST" angular-api-proxy
+for extra_name in "${EXTRA_READY[@]:-}"; do
+  [[ -n "$extra_name" ]] || continue
+  extra_url="$(pr_url "$WT/$extra_name")"
+  [[ -n "$extra_url" ]] && mark_ready "$WT/$extra_name" "$extra_name"
+done
+
 {
   echo "# PR record — $BRANCH"
   echo
-  echo "- Draft: true"
+  echo "- Ready for review: true"
   [[ -n "$LINEAR" ]] && echo "- Linear: $LINEAR"
   echo
 } >"$PLAN_ROOT/pr.md"
@@ -339,11 +368,11 @@ for extra_name in "${EXTRA_READY[@]:-}"; do
 done
 
 echo "Wrote $PLAN_ROOT/pr.md"
-[[ -n "$APALEO_URL" ]] && echo "apaleo       Draft: $APALEO_URL"
-[[ -n "$DEV_URL" ]] && echo "development  Draft: $DEV_URL"
-[[ -n "$ID_URL" ]] && echo "identity     Draft: $ID_URL"
-[[ -n "$AS_URL" ]] && echo "agent-skills Draft: $AS_URL"
-[[ -n "$AAP_URL" ]] && echo "angular-api-proxy Draft: $AAP_URL"
+[[ -n "$APALEO_URL" ]] && echo "apaleo       Ready: $APALEO_URL"
+[[ -n "$DEV_URL" ]] && echo "development  Ready: $DEV_URL"
+[[ -n "$ID_URL" ]] && echo "identity     Ready: $ID_URL"
+[[ -n "$AS_URL" ]] && echo "agent-skills Ready: $AS_URL"
+[[ -n "$AAP_URL" ]] && echo "angular-api-proxy Ready: $AAP_URL"
 [[ "$HAVE_APALEO" -eq 1 && -z "$APALEO_URL" ]] && echo "apaleo       skipped"
 [[ "$HAVE_DEV" -eq 1 && -z "$DEV_URL" ]] && echo "development  skipped"
 [[ "$HAVE_ID" -eq 1 && -z "$ID_URL" ]] && echo "identity     skipped"
@@ -353,7 +382,7 @@ for extra_name in "${EXTRA_READY[@]:-}"; do
   [[ -n "$extra_name" ]] || continue
   extra_url="$(pr_url "$WT/$extra_name")"
   if [[ -n "$extra_url" ]]; then
-    echo "$extra_name Draft: $extra_url"
+    echo "$extra_name Ready: $extra_url"
   else
     echo "$extra_name skipped"
   fi

@@ -40,7 +40,7 @@ you need detached recovery, independent review, or automated publishing:
 The fixed order is:
 
 ```text
-implement-tests? → implement → review? → commit-and-push? → draft-pr?
+implement-tests? → implement → review? → commit-and-push? → create-pr?
 ```
 
 In the full pipeline, `implement-tests` uses Cursor Claude Sonnet 5.5 high by default and Cursor Opus 5.5 for
@@ -108,7 +108,7 @@ The operator cannot force Tier 3. A Tier-3 rule's second recorded human-review v
 escalate mechanically. `/address-pr-comments` proposes exact maintenance diffs and increments an
 existing rule once per human comment URL; `/prune-context` only proposes deletions/escalations.
 
-## 6. After a draft PR
+## 6. After a pull request
 
 Use `/address-pr-comments`, `/diagnose-ci`, manual `/test-and-fix`, then `/commit-and-push` as
 needed. `/diagnose-ci` reruns a flaky Jenkins build, or syncs and pushes when current master

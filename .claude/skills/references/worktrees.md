@@ -50,7 +50,14 @@ All code edits, builds, tests, commits, and pushes for a feature happen under `$
 3. **Never `git checkout master` inside a feature worktree.** Sync via `/sync-with-base` (`merge origin/master` while staying on the feature branch).
 4. **One branch ↔ one worktree.** Git refuses the same branch in two worktrees.
 5. **`ai-plans/<branch>/` stays at `$ROOT`** — shared across sessions; do not copy into `$WT`.
-6. **Cursor session root:** after creating/selecting a worktree you will edit, call `move_agent_to_root` with `rootPath: $WT` (folder that contains the feature repos for this branch). Keep using absolute `$ROOT/…` for plans and AGENTS.md.
+6. **Cursor session root.** `$WT` is a directory inside the workflow checkout, and it is not a git root. A chat left on `$ROOT`, or moved to `$WT`, keeps the diff tab, the commit button, and the related pull request on the workflow branch.
+
+   After the feature checkout exists, before the first edit and before any commit or pull request from this chat:
+
+   - `move_agent_to_root` to the feature git checkout. One attached repo: `rootPath` is that checkout (`$APALEO`, or `$AGENT_SKILLS` / `$AAP` / the extra repo when it is the only one). Several: `rootPaths` lists only those checkouts, apaleo first when it is attached, then development, identity, agent-skills, angular-api-proxy, then extras. Never `$ROOT` and never `$WT`.
+   - `SetActiveBranch` with `path` set to the first of those checkouts and `branchName` set to `<target>`. That is the branch the diff tab follows. Call it again after the first commit on the branch.
+
+   Plans stay at absolute `$ROOT/ai-plans/…`. The workspace after the move is not `$ROOT`.
 
 ## Resolve `$ROOT` when cwd is inside a worktree
 
@@ -87,7 +94,7 @@ Used by `specify`, `implement-tests`, `implement`, `checkout-branch`, and any sk
 8. Verify: at least one required worktree is on `<target>`. For product work, `git -C $APALEO branch --show-current` equals `<target>` (and `$DEV` / `$IDENTITY` / `$AGENT_SKILLS` / `$AAP` when required). An attached extra checkout is on `<target>` too.
 9. Dirty worktree with unrelated/unexpected changes → **stop and ask** (never stash/switch silently).
 10. Confirm mains still on `master`.
-11. Prefer `move_agent_to_root` → `$WT` before edits.
+11. Cursor session root (hard rule 6) before edits: the feature git checkout, then `SetActiveBranch`. Not `$WT`.
 12. Report paths + `was → now` in the skill output.
 
 **Never create a new branch** except inside `specify` / `worktree-start` when explicitly creating from `origin/master`. Plan/implement/checkout only attach worktrees to existing local or `origin/<target>` refs.
@@ -118,7 +125,7 @@ git -C "$ROOT/worktrees/<branch>/apaleo" branch --unset-upstream
 
 Create the manifest with `--base-branch <base-branch>`. Verification then measures scope and
 budget from the fork point with that branch. Preflight merges `origin/<base-branch>` instead of
-master, and `draft-pr` targets it. After the base branch merges:
+master, and `create-pr` targets it. After the base branch merges:
 
 1. Remove `base_branch` from `pipeline.json`.
 2. Run `/sync-with-base`.

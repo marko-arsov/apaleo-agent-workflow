@@ -4,7 +4,7 @@
 the runner automatically and preserve the prior execution audit.
 
 ```text
-implement-tests? → implement → review? → commit-and-push? → draft-pr?
+implement-tests? → implement → review? → commit-and-push? → create-pr?
 ```
 
 ## Simple manual lane
@@ -33,10 +33,10 @@ This table is guidance. The user confirms the lane during `/specify`.
 | Stage | Selection rule |
 |---|---|
 | `implement-tests` | Required when the plan adds/changes tests. Test-only red phase; assertion failure required. |
-| `implement` | Always required. Builds the plan's steps, then runs the full verify/fix procedure with parsed evidence and API samples. In the manual lane it also writes the tests first and self-reviews (Tier 1, test strength, polish). |
-| `review` | Optional fresh-context, two-tier review. Tier 1 finds, proves, and fixes bugs, security, performance, and contract problems. Tier 2 applies the rules and polishes changed lines without changing behaviour. Its outcome is advisory, except that an unfixable High finding pauses for the user. Direct `/review <branch> [bugs\|polish] [focus]` reports first and applies only the findings the user picks. |
+| `implement` | Always required. Builds the plan's steps, then runs the full verify/fix procedure with parsed evidence and API samples. In the manual lane it also writes the tests first and self-reviews (Tier 1, test strength, simplify-reviewer, Tier 2). |
+| `review` | Optional fresh-context review. Tier 1 finds, proves, and fixes bugs, security, performance, and contract problems. simplify-reviewer then proposes removals. Tier 2 applies the evidence-backed ones and the rules, without changing behaviour. Its outcome is advisory, except that an unfixable High finding pauses for the user. Direct `/review <branch> [bugs\|polish] [focus]` reports first and applies only the findings the user picks. |
 | `commit-and-push` | Optional deterministic scan/commit/push. |
-| `draft-pr` | Optional; requires `commit-and-push`. |
+| `create-pr` | Optional. Opens the pull request and marks it ready for review. Requires `commit-and-push`. |
 
 `/test-and-fix` is an internal procedure of `implement` and remains manually invocable after PR
 comment fixes. It is not selectable as a regular stage. A v1 manifest that selected it is translated
@@ -53,7 +53,7 @@ to pass. Assertion lines that are only moved or re-indented count as unchanged. 
 Jest and C# (xUnit `Skip`/`[Ignore]`, `[Fact]`/`[Theory]` attributes, `[InlineData]` rows, and
 `Verify`/`Times`). A skip, a deleted test, or an assertion that was removed or rewritten is restored from
 that commit, and the acceptance command for that file runs once. A passing re-run is a real
-success. A failing re-run still publishes, and the draft PR names the restored hunk and the
+success. A failing re-run still publishes, and the pull request names the restored hunk and the
 failing command. That result is not recorded as a passed verification.
 
 Implementation and publishing safety checks remain enforced. Review is advisory: provider/report,
@@ -73,7 +73,7 @@ One-run overrides never modify the plan.
 ## Stacked plans
 
 A manifest may set `base_branch` to the unmerged branch the feature was cut from. Verification
-diffs, the scope and budget checks, the preflight sync and `draft-pr` then use that branch instead
+diffs, the scope and budget checks, the preflight sync and `create-pr` then use that branch instead
 of master. Parked mains stay on master either way. Remove `base_branch` once the base branch has merged.
 
 ## Selection heuristic
@@ -90,7 +90,7 @@ publish stages are omitted. The user confirms the stage set and routes during `/
 
 ```bash
 /implement-pipeline HC-3333 \
-  --stages implement-tests,implement,review,commit-and-push,draft-pr \
+  --stages implement-tests,implement,review,commit-and-push,create-pr \
   --route review=cursor:gpt-5.6-sol-high \
   --fallback review=cursor:grok-4.7-high \
   --fallback review=codex:gpt-5.6-sol:high

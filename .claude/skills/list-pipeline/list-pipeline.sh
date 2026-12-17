@@ -21,9 +21,9 @@ Selected execution lane
 -----------------------
   /implement-tests         test-only TDD red phase; required when tests change
   /implement               product code + internal verify/fix loop; always required
-  /review <branch> [bugs|polish] [focus]  bug/security/perf hunt + polish; reports, then applies what you pick
+  /review <branch> [bugs|polish] [focus]  bug/security/perf hunt, then simplify-reviewer removals and rule polish; reports, then applies what you pick
   /commit-and-push         optional deterministic publish
-  /draft-pr                optional draft PR; requires commit-and-push
+  /create-pr                optional pull request, marked ready for review; requires commit-and-push
   /implement-pipeline      detached fresh stages + autonomous recovery + progress/verification
 
 Progress and continuation
@@ -34,7 +34,7 @@ Progress and continuation
 
   The shell-only watcher reports about every 90 seconds and uses no model tokens.
 
-Manual after draft PR
+Manual after the pull request
 ---------------------
   /pr-oneliner [id|branch|PR]          short PR line, then each link
   /address-pr-comments                 human review comments

@@ -15,7 +15,7 @@ Local paste-ready drafts need no approval. Reads need no approval.
 
 Normal authorized delivery actions also need no extra confirmation once selected:
 
-- `/draft-pr` creates draft PRs and routine companion links;
+- `/create-pr` opens pull requests, marks them ready for review, and adds routine companion links;
 - closing a development PR that only still carries core E2E origin/master already removed, when `/commit` or `/sync-with-base` names that recovery;
 - `/commit`, `/push`, and `/commit-and-push` perform their named git actions;
 - `/implement-pipeline` may invoke those selected mechanical stages;

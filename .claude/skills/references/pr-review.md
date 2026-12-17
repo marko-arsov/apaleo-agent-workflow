@@ -1,8 +1,8 @@
 # Pull requests and automated reviewers
 
 - `gh` must be authenticated and may run from apaleo, development, or identity worktrees.
-- `/draft-pr` creates draft PRs using the repository template and writes `pr.md`.
-- `/implement-pipeline` ends at the draft PR when that stage is selected. It does not wait for or
+- `/create-pr` opens pull requests ready for review, using the repository template, and writes `pr.md`.
+- `/implement-pipeline` ends at that pull request when the stage is selected. It does not wait for or
   act on later reviewers.
 - `/address-pr-comments` handles human, CodeRabbit, Claude bot, and Bugbot findings. Use
   `--bugbot` for the temporary ready/wait/fix/restore-draft loop and

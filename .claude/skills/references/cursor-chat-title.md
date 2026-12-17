@@ -45,7 +45,7 @@ SL-129 deposit invoice rounding · waiting
 | `implement` | Product implementation |
 | `review` | Review |
 | `commit-and-push` | Commit and push stage |
-| `draft-pr` | Draft pull request stage |
+| `create-pr` | Pull request stage |
 | `waiting` | This chat is blocked on the user |
 | `failed` | Hard failure |
 | `done` | This chat's lane finished |

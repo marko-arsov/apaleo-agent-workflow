@@ -93,7 +93,7 @@ An agent's success marker is necessary but insufficient:
   evidence, provider failures, environment failures, and unresolved findings are advisory evidence,
   except a `PIPELINE_INPUT_REQUIRED` for an unfixable High finding, which pauses like any stage;
 - `commit-and-push`: worktrees are clean and each local head equals `origin/<branch>`;
-- `draft-pr`: `pr.md` exists and at least one open PR is verified as draft.
+- `create-pr`: `pr.md` exists and at least one open pull request is ready for review.
 
 Verification failures stop the run except advisory review outcomes and diff-budget overshoots.
 

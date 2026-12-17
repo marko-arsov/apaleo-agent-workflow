@@ -68,7 +68,7 @@ is missing. Never auto-invoke `setup-new-service`.
    changes are acceptable only inside `test_paths` from an interrupted handoff; any other
    pre-existing changes mean stop.
 4. Each in-scope repository is on `<target>`. Re-check immediately before the first write in it.
-   Edit only under `$WT/**` (Cursor: `move_agent_to_root` → `$WT`).
+   Edit only under `$WT/**`. On Cursor, session root is worktrees.md hard rule 6: `move_agent_to_root` to the feature git checkout (not `$WT` or `$ROOT`), then `SetActiveBranch` for `<target>`.
 5. If a required worktree fails, stop with questions. No partial implementation.
 
 **Linear (manual lane, first pass only):** take the issue id from the branch name and ask before
@@ -163,9 +163,11 @@ method from `$ROOT/.claude/skills/review/SKILL.md`. Act as a sceptic, not the au
    contract and intent) on the diff. Fix every finding you can back with a failure scenario.
 2. **Test strength**: run `references/test-strength.md` and add a hardening test for every mutant
    that survives.
-3. **Tier 2 polish** on changed lines only, behaviour unchanged.
+3. **Simplify, then Tier 2.** Spawn `simplify-reviewer` the way `review/SKILL.md` describes
+   (Cursor: `simplify-reviewer-cursor`). Apply its evidence-backed removals on changed lines,
+   then the Tier 2 neighbour and rule pass. Behaviour unchanged.
 4. Re-run the affected commands and `verification.py --force`. Append a short `## Self-review` to
-   `progress.md`: what you fixed, the test-strength table, and what you polished.
+   `progress.md`: what you fixed, the test-strength table, what you removed, and what you polished.
 
 For security, money, tenancy, schema, or public-contract changes, recommend an independent
 `/review <branch>` in a new chat before the PR.
@@ -192,7 +194,7 @@ Built: <bullets mapped to plan steps>
 Red → green: <test → failing assertion → passing>
 Checks: <command → parsed result, evidence path>
 API samples / UI: <path | n/a>
-Self-review: <fixed n · mutants k/m killed, h hardening tests · polished p | pipeline: review stage>
+Self-review: <fixed n · mutants k/m killed, h hardening tests · removed r · polished p | pipeline: review stage>
 Plan mistakes: <none | list>
 Next: <manual lane complete | /review <branch> recommended | next pipeline stage>
 ```

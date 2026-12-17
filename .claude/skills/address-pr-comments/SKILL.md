@@ -24,10 +24,10 @@ off to `test-and-fix` → `commit` → `push`. Do not run the full test matrix, 
 Choose from the arguments; do not mix modes in one invocation.
 
 - Default — human, CodeRabbit, and other ordinary review threads: use the analysis/selection flow below.
-- `--bugbot` — run the Cursor Bugbot loop from `references/bugbot.md`: temporarily mark draft PRs
-  ready, wait, fetch only unresolved non-outdated Bugbot threads, fix/ledger findings, commit-and-push
-  between rounds, cap at three, and restore every PR this run temporarily marked ready. Preserve
-  PRs that were already ready. Never reply or resolve.
+- `--bugbot` — run the Cursor Bugbot loop from `references/bugbot.md`: pull requests from
+  `/create-pr` are already ready. A leftover draft is marked ready for the loop and restored
+  afterwards. Wait, fetch only unresolved non-outdated Bugbot threads, fix/ledger findings,
+  commit-and-push between rounds, cap at three. Never reply or resolve.
 - `--draft-bugbot-replies` — run
   `$ROOT/.claude/skills/address-pr-comments/draft-bugbot-replies.sh <branch>` and print/save its
   paste-ready output. Never post it.
@@ -49,7 +49,7 @@ Read `$ROOT/.claude/skills/references/model-routing.md`.
 
 ## Speak-as-user guard (special publishes)
 
-Comments / Slack / Linear / Notion posts: follow `$ROOT/.claude/skills/references/speak-as-user.md` (ask first). Does **not** apply to normal `/draft-pr` creation.
+Comments / Slack / Linear / Notion posts: follow `$ROOT/.claude/skills/references/speak-as-user.md` (ask first). Does **not** apply to normal `/create-pr` creation.
 ## Resolve PR + target branch
 
 1. From `$ARGUMENTS` / user message: PR URL, `#N`, issue id (`sl129` or `sl-129`), or branch name.
@@ -75,7 +75,7 @@ Read `$ROOT/.claude/skills/references/worktrees.md`.
 4. Same for **identity**: do not force `$WT/identity` unless a PR exists or a comment requires Identity files (`references/identity.md`).
 5. Same for **agent-skills**: do not force `$WT/agent-skills` unless a PR exists or a comment requires plugin files.
 6. Same for **angular-api-proxy**: do not force `$WT/angular-api-proxy` unless a PR exists or a comment requires generator or generated-client files.
-6. **Double-check:** the in-scope worktree(s) are on `<target>`. Prefer `move_agent_to_root` → `$WT`.
+6. **Double-check:** the in-scope worktree(s) are on `<target>`. Cursor session root is worktrees.md hard rule 6: the feature git checkout, then `SetActiveBranch`. Not `$WT`.
 7. Report worktree paths in the output.
 
 Do not start fixing comments until the failsafe passes.

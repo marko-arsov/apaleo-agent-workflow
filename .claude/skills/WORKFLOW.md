@@ -30,16 +30,16 @@ changes Linear, it updates the issue after writing the plan files and after acti
 `/specify` selects a subset without changing this order:
 
 ```text
-implement-tests? → implement → review? → commit-and-push? → draft-pr?
+implement-tests? → implement → review? → commit-and-push? → create-pr?
 ```
 
 | Stage | Contract |
 |---|---|
 | `implement-tests` | Required when tests change. Test paths only. Produces assertion-level `red-proof.md` when a criterion is `red_required`; otherwise `Failure level: none` when the tests cannot run until planned product types exist, and `/implement` records the assertion-level red after its skeleton. Tests target plausible wrong implementations and list unsettled edges for review. |
-| `implement` | Always required. Builds the plan's steps against the tests, then runs the complete verify/fix procedure, named commands, and API samples (or a UI check for a `ui` test) in the same session. In the manual lane it also writes the tests first and finishes with a self-review: Tier 1 lenses, the test-strength mutation check, and polish. |
-| `review` | Optional fresh-context review in two passes. Tier 1 hunts bugs, security/tenancy holes, performance problems, and contract or migration breakage, verifies each finding with a failure scenario or failing test, and fixes it. Tier 2 applies the `/add-rule` inventory and polishes changed lines for reuse, simplicity, neighbour consistency, and placement without changing behaviour. Between the two, a test-strength pass applies plausible wrong implementations and adds a hardening test for each one that no test catches. Review also checks `api-samples.md` against the examples and Swagger. The deterministic rule scan then reruns. The stage pauses only for a High finding it truly cannot fix; everything else unfixed is listed under Open. Direct `/review <branch> [bugs\|polish] [focus]` reports first, then applies the findings the user picks. |
+| `implement` | Always required. Builds the plan's steps against the tests, then runs the complete verify/fix procedure, named commands, and API samples (or a UI check for a `ui` test) in the same session. In the manual lane it also writes the tests first and finishes with a self-review: Tier 1 lenses, the test-strength mutation check, a simplify-reviewer pass, and Tier 2. |
+| `review` | Optional fresh-context review. Tier 1 hunts bugs, security/tenancy holes, performance problems, and contract or migration breakage, verifies each finding with a failure scenario or failing test, and fixes it. A test-strength pass applies plausible wrong implementations and adds a hardening test for each one that no test catches. simplify-reviewer then proposes what to remove, and Tier 2 applies the evidence-backed removals plus the `/add-rule` inventory and neighbour consistency, without changing behaviour. Review also checks `api-samples.md` against the examples and Swagger. The deterministic rule scan then reruns. The stage pauses only for a High finding it truly cannot fix; everything else unfixed is listed under Open. Direct `/review <branch> [bugs\|polish] [focus]` reports first, then applies the findings the user picks. |
 | `commit-and-push` | Optional deterministic safety scan, commit, and non-force push. A branch with no five-file plan still commits; the scan measures that diff against `origin/master`. |
-| `draft-pr` | Optional deterministic draft PR; requires `commit-and-push`. |
+| `create-pr` | Optional. Opens each pull request and marks it ready for review. Requires `commit-and-push`. |
 
 `/test-and-fix` remains a reusable procedure loaded by `/implement`, and a manual after-PR tool. It
 is not a top-level stage. Version-1 manifests are translated in memory; their files remain unchanged.
@@ -47,7 +47,7 @@ Implementation and publish safety gates fail closed; review is advisory except f
 High finding, which pauses for the user. Each successful
 `implement-tests`, `implement`, and `review` gets one local commit. A later skip, deleted test,
 or changed assertion is restored from the implement-tests commit and the affected command runs
-once. A failing restore still publishes, with that failure named on the draft PR.
+once. A failing restore still publishes, with that failure named on the pull request.
 
 ## Simple manual lane
 
@@ -145,7 +145,8 @@ The deterministic gates verify outcomes rather than stage claims:
 - plan revisions are preserved as audit history and take effect automatically on the next run;
 - pre-commit uses fast diff-scoped convention/Semgrep and secret/gitleaks checks, and does not require a plan; without one the compared base is `origin/master`;
 - review never receives implementation reasoning. Tier 1 (bugs, security, performance) runs before
-  Tier 2 (rules and polish of changed lines). It receives the registered rule inventory, and the
+  the simplify-reviewer pass and Tier 2 (accepted removals, rules, and neighbour consistency on
+  changed lines). It receives the registered rule inventory, and the
   runner repeats the deterministic scan afterwards; Tier-1 scanner findings must be gone. Edits stay
   within manifest paths. Only a `PIPELINE_INPUT_REQUIRED` for an unfixable High finding pauses the
   run; missing evidence and other unfixed findings remain advisory. Direct review edits only what
@@ -219,7 +220,7 @@ The worker may detach; its watcher is shell-only and adds no model tokens. Run e
 `.local/pipeline-runs/`, state in `.local/pipeline-state/`, and verification logs in
 `.local/pipeline-verification/`.
 
-After a draft PR, `/pr-oneliner` prints the pull request title and every link, with no greeting.
+After a pull request, `/pr-oneliner` prints the pull request title and every link, with no greeting.
 Then use `/address-pr-comments`, `/diagnose-ci`, manual `/test-and-fix`, and
 `/test-on-staging`. `/diagnose-ci` waits before a product or test change. When the failure is flaky
 and the remedy is another build of the same commit, it starts that Jenkins job in the same turn.
@@ -258,7 +259,7 @@ orientation and findings as normal Markdown, not terminal transcripts.
 
 On Cursor, `/specify`, `/implement`, and `/implement-pipeline` rename the current chat. The title
 is the issue id, two or three words from the issue title, and the live status (`specify`,
-`preflight`, `implement-tests`, `implement`, `review`, `commit-and-push`, `draft-pr`, `waiting`,
+`preflight`, `implement-tests`, `implement`, `review`, `commit-and-push`, `create-pr`, `waiting`,
 `failed`, or `done`). The pipeline chat updates when the watcher reports a new stage. A stage
 session names only its own stage. Hosts without `rename_chat` skip this. Law:
 `references/cursor-chat-title.md`.
@@ -331,6 +332,23 @@ Local one-file run, from that repo's `e2e/` directory, needs GitHub Packages aut
 
 ## Maintenance log
 
+- 2026-12-16: The draft pull request stage is now `/create-pr`. It opens the pull request
+  and marks it ready for review. An existing open draft is updated and marked ready. A closed
+  pull request stops the script. Old `draft-pr` stage names in plans and run state are read as
+  `create-pr`.
+
+- 2026-12-16: Draft pull request bodies follow the repository template: **What and why**,
+  **How it was tested**, and **Risks and announcements**. The why is the plan outcome's first
+  short paragraph, not a scope or acceptance-criterion list. Testing and risk lines stay to a
+  few sentences. A migration script still follows the risks section. A re-run rewrites those
+  sections and keeps a CodeRabbit summary or test-judge note.
+
+- 2026-12-15: Review loads the supplemental `clean-code` skill (`AGENTS.md` wins) and, after
+  test strength, spawns `simplify-reviewer` for evidence-backed removal proposals. Tier 2 applies
+  the accepted removals, the `/add-rule` inventory, and neighbour consistency. The manual lane
+  does the same spawn inside self-review. Full-pipeline `/implement` still does not self-review.
+  Cursor agent: `simplify-reviewer-cursor`.
+
 - 2026-12-02: `/diagnose-ci` now acts in the same turn when the remedy is mechanical. A flaky
   failure whose files match `origin/master` starts one new build of that branch's Jenkins job
   (`diagnose-ci/rerun-jenkins.sh`). When current master changes the failing files, it merges
@@ -340,7 +358,7 @@ Local one-file run, from that repo's `e2e/` directory, needs GitHub Packages aut
 
 - 2026-11-30: `/commit` and `/commit-and-push` no longer stop when a branch has no
   five-file plan. Their diff scan then uses `origin/master`. Specify, implement,
-  and draft-pr still require the plan, and an ambiguous plan still fails.
+  and create-pr still require the plan, and an ambiguous plan still fails.
 
 - 2026-11-17: The chat running `/implement-pipeline` is now a supervisor
   (`references/pipeline-supervisor.md`). On a stop it diagnoses the recap, applies a playbook
@@ -549,7 +567,7 @@ Local one-file run, from that repo's `e2e/` directory, needs GitHub Packages aut
   explicit cleanup tracking.
 
 - 2026-09-15: Treated `angular-api-proxy` as a first-class **optional** worktree repo, opt-in only
-  via `--with-angular-api-proxy` / `--angular-api-proxy-only`. Commit, push, draft-pr, worktree
+  via `--with-angular-api-proxy` / `--angular-api-proxy-only`. Commit, push, create-pr, worktree
   start/list/remove, checkout, branch resolution, and pipeline manifests now accept it exactly as
   they do development/identity/agent-skills; it is never created for ordinary backend work, and
   `$ROOT` resolution still depends only on `AGENTS.md` + `apaleo/` + `development/`. Generated
@@ -575,7 +593,7 @@ Local one-file run, from that repo's `e2e/` directory, needs GitHub Packages aut
   and never use stacked branch history as PR copy.
 
 - 2026-09-11: Treated `agent-skills` as a first-class optional worktree repo (including
-  agent-skills-only branches). Commit, push, draft-pr, worktree start/list/remove, checkout,
+  agent-skills-only branches). Commit, push, create-pr, worktree start/list/remove, checkout,
   sync-master, and pipeline manifests now operate on it the same way as development/identity.
 
 - 2026-09-11: Replaced verbatim stdout in mechanical skill chat replies with a shared concise-output

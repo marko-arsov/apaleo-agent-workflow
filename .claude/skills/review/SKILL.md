@@ -2,9 +2,10 @@
 name: review
 description: >-
   Fresh-context code review of a feature branch, done like a strong PR reviewer. Tier 1 hunts
-  bugs, security/tenancy holes, and performance problems; Tier 2 enforces repository rules and
-  polishes the diff into clean, DRY, neighbour-consistent code. Pipeline review fixes what it
-  verifies; direct /review reports first and applies what the user picks.
+  bugs, security/tenancy holes, and performance problems. A simplify-reviewer pass then proposes
+  what to remove, and Tier 2 applies those evidence-backed removals plus repository rules and
+  neighbour consistency. Pipeline review fixes what it verifies; direct /review reports first
+  and applies what the user picks.
 disable-model-invocation: true
 argument-hint: "[branch-name] [bugs|polish] [focus, e.g. security/performance/DRY]"
 context: fork
@@ -18,15 +19,15 @@ effort: high
 Review a diff you did not write the way the best reviewer on the team would: first find what
 will break in production, then leave the code cleaner than the author did. Every finding is
 verified. If you cannot back a Tier 1 finding with a concrete failure scenario, or a Tier 2 change
-with a rule or neighbour citation, drop it. Never commit or push.
+with a rule, a neighbour, or simplify-reviewer evidence, drop it. Never commit or push.
 
 | Mode | Edits | Ends with |
 |---|---|---|
-| Pipeline (`/implement-pipeline`) | Fixes verified findings and polishes within manifest paths | `review-<n>.md`, then `PIPELINE_STAGE_OK: review` |
+| Pipeline (`/implement-pipeline`) | Fixes verified findings and applies evidence-backed removals within manifest paths | `review-<n>.md`, then `PIPELINE_STAGE_OK: review` |
 | Direct `/review [branch] [bugs\|polish] [focus]` | None until the user picks | `review-<n>.md` and a numbered list of findings to apply |
 
-`bugs` runs Tier 1 only and `polish` runs Tier 2 only; the default is both. A focus adds scrutiny
-to its area and never replaces Tier 1.
+`bugs` runs Tier 1 only. `polish` runs the simplify-reviewer pass and Tier 2. The default is both.
+A focus adds scrutiny to its area and never replaces Tier 1.
 
 ## Model gate
 
@@ -149,52 +150,72 @@ survives, add a hardening test with data that separates the right code from the 
 it as a fix. Prefer unit-level checks; at most two mutants may use E2E under the stack lock. In
 direct mode, list the surviving mutants and proposed tests under **Open** instead.
 
-## Tier 2 — rules and polish
+## Simplify
 
-Run Tier 2 after the Tier 1 fixes, so you polish the final code. Load `clean-code`, the scoped
-`.claude/rules/*.md` for the changed paths, and the `/add-rule` registry (the pipeline prompt
-carries this inventory). Then make the changes this team's reviewers ask for most, in this order:
+After the Tier 1 fixes and the test-strength pass, spawn a fresh `simplify-reviewer` on the diff.
+Cursor uses the `simplify-reviewer-cursor` subagent and passes this stage's model when the host
+allows it. Claude Code uses the installed `simplify-reviewer` agent. Give it the requirement
+(`product.md`, or the ticket) and the diff against the base. It proposes removals and splits. It
+does not edit.
 
-1. **Reuse before you write.** If an existing service, validator, helper, builder, or policy already
-   does the job, call it. Examples: the create service for a fork, the default OPA decision instead
-   of a new rego override, one policy instead of three near-identical files, a shared test helper
-   instead of copied mock setup. Search (`rg`/Graphify) before accepting any new responsibility.
-2. **Simplify expressions and allocations.** No nested ternaries. Compose predicates. Make one call
-   where Exists-then-Get makes two. Don't create objects only to discard them. Size lists when the
-   count is known, pass `[]`, and prefer a generic method over a loop with casts.
-3. **Match the neighbour.** File-scoped namespaces, primary constructors with `Check.NotNull`,
-   `Check.NotNull` instead of ad-hoc throws, `nameof`, and the sibling action's layering and
-   `data.json` naming.
-4. **Put responsibilities where they belong.** One response creator per response shape. Extract a
-   cohesive type (an index or scope) once a service grows its logic. Use a command or parameter
-   record for three or more primitives. Models never depend on services.
-5. **Comments.** Delete comments that restate the code, ticket or acceptance-criterion ids, and stale
-   red-phase notes. Keep only the "why".
-6. **Tests.** In existing test files, polish only setup, helpers, and names (for example a shared
-   helper instead of copied mock setup). Never change an assertion, a test declaration, or a skip
-   marker there: the runner restores the whole file from the implement-tests commit if you do.
-   Report weak tests under **Open** instead: a spec that re-tests another spec's concern, or one value
-   reused across fields so that a swapped mapping still passes.
-7. **Names and magic values.** Use domain words, and named constants for bounds.
-8. **Leftovers.** Remove unused usings, parameters, and variables, dead code, debug output, and stray
-   files (`.gitignore`, unrelated generated churn).
+The cache directory is `git -C "$ROOT/agent-skills" rev-parse --short=12 HEAD`. The subagent
+follows that sha's agent file and loads `clean-code` beside it:
+
+1. `~/.claude/plugins/cache/apaleo/simplify-reviewer/<sha>/agents/simplify-reviewer.md`
+2. `$ROOT/agent-skills/plugins/simplify-reviewer/agents/simplify-reviewer.md`
+
+When the subagent cannot be started, read that file in a fresh task limited to Read, Grep, Glob,
+and Bash, and record that the pass was delegated. When the file is missing, run the same checklist
+yourself and record that the pass was not fresh.
+
+Apply a removal only when the proposal cites evidence, the lines are in the change (pipeline:
+manifest paths), and behaviour stays the same. Keep handling of an external failure when the
+proposal does not show that something else already handles it. Record split candidates under
+**Open**. In direct mode, number the removals and apply them only after the user picks.
+
+## Tier 2 — rules and accepted removals
+
+Run Tier 2 on the code left after Tier 1. Load `clean-code` from
+`~/.claude/plugins/cache/apaleo/clean-code/<sha>/skills/clean-code/SKILL.md` at the same sha, else
+`$ROOT/agent-skills/plugins/clean-code/skills/clean-code/SKILL.md`. `AGENTS.md` wins on conflict.
+Also load the scoped `.claude/rules/*.md` for the changed paths and the `/add-rule` registry (the
+pipeline prompt carries this inventory).
+
+1. **Apply the accepted removals** from the simplify pass: a guard, branch, fallback, catch,
+   helper, log, conversion, or test that nothing reaches today, and anything the framework or an
+   existing package already does.
+2. **Reuse before you write.** If an existing service, validator, helper, builder, or policy
+   already does the job, call it. Examples: the create service for a fork, the default OPA
+   decision, one policy instead of three near-identical files, a shared test helper instead of
+   copied mock setup. Search (`rg`/Graphify) before accepting any new responsibility.
+3. **Match the neighbour.** Names, file-scoped namespaces, `Check.NotNull`, layering, and
+   `data.json` naming. Cite the file you mirrored. A new type, helper, or mapping needs more than
+   one use today.
+4. **Comments.** Delete comments that restate the code, ticket or acceptance-criterion ids, and
+   stale red-phase notes. Keep only the "why".
+5. **Tests.** In existing test files, change only setup, helpers, and names. Never change an
+   assertion, a test declaration, or a skip marker there: the runner restores the whole file from
+   the implement-tests commit if you do. A test that only locks in shape, re-tests another spec's
+   concern, or reuses one value across fields stays under **Open**.
+6. **Leftovers** the simplify pass named: unused usings, parameters, variables, dead code, debug
+   output, and stray files (`.gitignore`, unrelated generated churn).
 
 Boundaries:
-- Keep behaviour the same. Polish only lines the branch adds or changes, plus the helper you extract
-  or reuse to remove a duplication. Reviewers flag convention edits on untouched lines as scope
-  creep. No public contract renames, and no abstraction with a single use.
-- Prefer the established neighbour's shape over your own taste, and cite it.
+- Keep behaviour the same. Edit only lines the branch adds or changes, plus the helper you call
+  to remove a duplication. Reviewers flag convention edits on untouched lines as scope creep.
+  No public contract renames, and no abstraction with a single use.
+- Prefer the established neighbour's shape, and cite it. `AGENTS.md` wins over `clean-code`.
 - Tier 1 registry rules must end clean. Judge Tier 2 and Tier 3 matches case by case.
 - Afterwards, run the affected unit and integration `test_commands` once (E2E only within the
-  test-strength exception), then the scan below. Revert any polish whose checks fail instead of
+  test-strength exception), then the scan below. Revert any edit whose checks fail instead of
   debugging it.
 
 ```bash
 python3 "$ROOT/.claude/skills/pipeline/verification.py" <branch> --root "$ROOT" --precommit
 ```
 
-Claude Code's bundled `/simplify` may propose polish. Inspect its edits as if they were your own,
-and revert anything outside these boundaries.
+Native `/code-review` and `/security-review` may supply Tier 1 candidates. The removal pass is
+`simplify-reviewer` above.
 
 ## Report
 
@@ -210,6 +231,11 @@ New product/architectural decisions: none
 
 ## Test strength
 | Mutant | Where | Result |
+
+## Simplify
+- Removed: `repo/path:line` — evidence
+- Split: <what belongs elsewhere> — left under Open
+- Pass: fresh | delegated | not fresh
 
 ## Polished
 - <change> — `repo/path:line` (rule id or neighbour `repo/path:line`)
@@ -228,7 +254,7 @@ Write `none` under an empty heading. Leave out acceptance-criterion matrices, li
 files, and suggested next stages.
 
 **Direct mode** writes the same report, but every finding goes under **Open** with a concrete
-proposed fix and a stable number, and polish appears as proposals. End by listing the numbers and
+proposed fix and a stable number, and simplify removals and polish appear as proposals. End by listing the numbers and
 asking which to apply (`1,3`, `all`, or `none`). Whichever session receives the answer applies
 exactly those fixes, runs the narrow checks, and appends `## Applied` to the same report. Ask
 first, as decision options, when a fix needs a product or behaviour choice.

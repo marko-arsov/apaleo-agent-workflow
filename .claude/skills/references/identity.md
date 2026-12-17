@@ -155,9 +155,9 @@ If Identity is **not** on this branch: leave `IDENTITY_IMAGE` unset (master-late
 
 ## Git / PRs
 
-`/commit`, `/push`, and `/draft-pr` operate on **every worktree repo that exists** for the branch (`apaleo`, `development` if present, `identity` if present, `agent-skills` if present, `angular-api-proxy` if present).
+`/commit`, `/push`, and `/create-pr` operate on **every worktree repo that exists** for the branch (`apaleo`, `development` if present, `identity` if present, `agent-skills` if present, `angular-api-proxy` if present).
 
-- Identity draft PR: `gh pr create --draft --base master` from `$WT/identity`, fill identity’s PR template.
+- Identity pull request: `/create-pr` opens it from `$WT/identity`, ready for review, using identity’s PR template.
 - Cross-links: Identity **Related to** = Linear + apaleo PR; apaleo/development bodies mention the Identity PR when authz/catalog depends on it.
 - Save URL under `ai-plans/<branch>/pr.md` `## identity`.
 - Merge order for humans: **Identity catalog** should be on the environment Identity uses before property-user authz E2E can pass on CI that still runs `identity:master-latest`. Local implementation verification uses the worktree image so it need not wait for merge.

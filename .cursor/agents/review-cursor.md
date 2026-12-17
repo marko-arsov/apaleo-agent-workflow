@@ -14,6 +14,8 @@ Cursor-hosted Claude/GPT is preferred until its model allowance is exhausted; Cu
 native Claude Code/Codex routes are explicit fallbacks, not prohibited providers.
 
 Follow `$ROOT/.claude/skills/review/SKILL.md` fully.
+After test strength, spawn `simplify-reviewer-cursor` on the diff. It proposes removals; this
+review applies the evidence-backed ones.
 On Cursor, rename this chat per `$ROOT/.claude/skills/references/cursor-chat-title.md`
 (status `review`).
 

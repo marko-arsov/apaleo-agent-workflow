@@ -32,7 +32,7 @@ When localhost E2E fails with `You requested scopes that do not exist: <names>`:
 A scope strip must not appear in a commit, a push, or a PR.
 
 - `/commit` and `/commit-and-push` restore any leftover local strip before staging.
-- `implement-pipeline.sh` restores **before** `commit-and-push` / `draft-pr` and on **EXIT**.
+- `implement-pipeline.sh` restores **before** `commit-and-push` / `create-pr` and on **EXIT**.
 - Do not “fix” Identity by deleting scopes from a config file unless the ticket’s AC explicitly changes that list.
 
 If a previous run left a strip behind:

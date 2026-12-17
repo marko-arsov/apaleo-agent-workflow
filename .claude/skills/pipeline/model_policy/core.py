@@ -9,7 +9,7 @@ from . import VERSION
 PROVIDERS = {"codex", "claude", "cursor"}
 EFFORTS = {"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}
 BANDS = {"fast": 0, "strong": 1, "deep": 2}
-MECHANICAL = {"commit-and-push", "draft-pr", "commit", "push"}
+MECHANICAL = {"commit-and-push", "create-pr", "commit", "push"}
 
 
 def fingerprint(value):

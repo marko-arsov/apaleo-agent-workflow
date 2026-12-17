@@ -31,7 +31,7 @@ Read `$ROOT/.claude/skills/references/model-routing.md`.
 
 ## Speak-as-user guard (special publishes)
 
-Comments / Slack / Linear / Notion posts: follow `$ROOT/.claude/skills/references/speak-as-user.md` (ask first). Does **not** apply to normal `/draft-pr` creation.
+Comments / Slack / Linear / Notion posts: follow `$ROOT/.claude/skills/references/speak-as-user.md` (ask first). Does **not** apply to normal `/create-pr` creation.
 
 Do not edit Notion or post RFC comments until speak-as-user confirmation on the exact text.
 ## Not this skill
